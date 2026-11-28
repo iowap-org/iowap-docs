@@ -53,7 +53,7 @@
 - [node/handlers/primitives](node/handlers/primitives.md): hp put/get, __iowap_ref__ envelopes, complete_by_script
 - [node/integrations/home-assistant](node/integrations/home-assistant.md): HAOS app + integration, capability matrix, submit_task
 - [node/integrations/hermes](node/integrations/hermes.md): desktop chip/pane/task pages, iowap-cli backend
-- [node/universal-setup](node/universal-setup.md): host setup — universal node container + bridge daemon (Windows-first), one-time MCP bearer, ports/env reference
+- [node/universal-setup](node/universal-setup.md): host setup — universal node container + bridge daemon (Windows-first), per-agent MCP bearer flow, ports/env reference
 
 ## Storage (ops)
 - [storage/storage](storage/storage.md): capabilities, bridge server, channels, backups/retention, tar transfer

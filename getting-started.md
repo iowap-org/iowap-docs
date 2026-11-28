@@ -66,7 +66,8 @@ integration, capability matrix, `iowap.submit_task` from automations.
 
 [Host setup (universal node + bridge)](node/universal-setup.md) — the
 universal node container bootstrapped by a native bridge daemon
-(Windows-first, Docker Desktop), one-time MCP bearer for agents, opt-in
+(Windows-first, Docker Desktop), per-agent MCP bearer flow for agents,
+opt-in
 publishing of `host.*` capabilities.
 
 ## 9. I want to understand the system first

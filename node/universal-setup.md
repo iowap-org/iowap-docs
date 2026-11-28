@@ -11,8 +11,12 @@ host-side applications (first target: a local ComfyUI) to the fleet as
 
 Current stack (2026-11 release set): container image
 `ghcr.io/iowap-org/iowap-universal-node:latest` — node framework
-**2.3.73** with the MCP multi-bearer surface (**14 tools**, agent
-tokens with per-task binding) — and bridge daemon **bridge-v0.3.11**
+**2.3.74** with the MCP multi-bearer surface (**14 tools**, agent
+tokens with per-task binding; since 2.3.74 the dashboard carries
+**agent-token config snippets with a per-client target dropdown** —
+claude/codex/hermes/pi/opencode/custom — while the MCP endpoint card
+shows status/rotation only, no primary bearer in any render) — and
+bridge daemon **bridge-v0.3.11**
 (exec contract v1.1: the daemon is a *dumb executor*, it runs the spec
 the node sends instead of resolving capability names; since T-048 the
 manifest is a declaration and `health` is advisory — entries are never
@@ -101,66 +105,107 @@ approve it (dashboard **Nodes → Approve** — see
 [server admin](../server/admin.md)); after approval the node shows
 `online` in the [dashboard](../server/dashboard.md).
 
-## 5. Connect your agents (one-time MCP bearer)
+## 5. MCP endpoint (operator bearer)
 
-After a bootstrap the UI displays the MCP bearer (`iw_mcp_…`) **exactly
-once**, together with ready-made config snippets. Copy it now —
-afterwards the daemon keeps only its SHA-256 hash, a daemon restart
-shows nothing, and rotation means recreating the container.
+After a bootstrap the node serves the MCP endpoint on
+`127.0.0.1:7781` (loopback-only) behind the **primary** bearer
+(`iw_mcp_…`, operator access). The value is shown once during the
+bootstrap; afterwards it lives in the container env
+(`IOWAP_MCP_BEARER`) and the dashboard keeps the service running
+against it without ever displaying it.
 
-The snippets below use `<bearer>` where the UI inserts the real value.
-The endpoint is loopback-only on `127.0.0.1:7781`.
+The node dashboard (node ≥ 2.3.74) renders **no client-config snippets
+and no bearer** — the MCP endpoint card carries the service status,
+Enable/Disable and the **Generate new Bearer** rotation plus one note:
+clients configure themselves over **agent tokens** (next section) —
+the primary bearer is operator access and belongs in no client config.
+Rotating it restarts the MCP process with the new operator token while
+every agent token keeps working, which is exactly why agents should
+never ride the primary bearer.
 
-Hermes (one-liner, then `/reload-mcp` or a new session):
-
-```bash
-hermes mcp add iowap --url http://127.0.0.1:7781/mcp --header "Authorization: Bearer <bearer>"
-```
-
-Claude Desktop / Claude Code (`mcpServers` JSON):
-
-```json
-{
-  "mcpServers": {
-    "iowap": {
-      "type": "http",
-      "url": "http://127.0.0.1:7781/mcp",
-      "headers": { "Authorization": "Bearer <bearer>" }
-    }
-  }
-}
-```
-
-Codex (`config.toml`):
-
-```toml
-[mcp_servers.iowap]
-url = "http://127.0.0.1:7781/mcp"
-http_headers = { "Authorization" = "Bearer <bearer>" }
-```
-
-Generic live probe:
-
-```bash
-curl -H "Authorization: Bearer <bearer>" http://127.0.0.1:7781/mcp
-# -> authenticated request succeeds; missing/wrong bearer gets 401
-```
-
-What the agent gets: the curated IOWAP toolset over MCP — tool
+What agents get: the curated IOWAP toolset over MCP — tool
 reference and security boundary in
 [MCP toolkit](../clients/mcp.md) (the HTTP transport variant,
 **14 tools** including the capability-management tools).
 
 ## 5b. Agent tokens (per-agent MCP access)
 
-Since the multi-bearer update the bearer shown at bootstrap is the
-**primary** token (full access, never shown again). For every extra MCP
-client create an **agent token** in the node dashboard (section
-“Agent-Tokens” on the web UI):
+Multi-bearer access: create one token per MCP client and configure that
+client with its own token. The dashboard create form (node ≥ 2.3.74)
+takes a **target** from the dropdown — `claude`, `codex`, `hermes`,
+`pi`, `opencode` or `custom` (default `claude`) — and an **optional
+name**: leave it empty and the agent is named after the chosen target.
 
-- **Create** → the raw token is displayed **exactly once**
-  (show-once); the node stores only its SHA-256 hash in the
-  `iowap-agent-tokens` volume — not on the Explorer-visible workspace.
+**Create** → the raw token is displayed **exactly once**, together with
+the ready-made **config instructions for that target** (the toolset is
+the HTTP-MCP surface, [MCP toolkit](../clients/mcp.md)) — copy both
+into the client right away. The node stores only the token's SHA-256
+hash (in the `iowap-agent-tokens` volume), a later render shows hashes
+only, and re-submitting the same form by accident (browser refresh) is
+answered with a note — no second token is minted.
+
+The per-target instructions, shown once with the fresh token inside:
+
+- **hermes** — one-liner, then run `/reload-mcp` (or start a new
+  session):
+
+  ```bash
+  hermes mcp add iowap --url http://127.0.0.1:7781/mcp --header "Authorization: Bearer ***"
+  ```
+
+- **claude** (desktop / code, `mcpServers` JSON):
+
+  ```json
+  { "mcpServers": { "iowap": { "type": "http", "url": "http://127.0.0.1:7781/mcp",
+      "headers": { "Authorization": "Bearer <agent-token>" } } } }
+  ```
+
+- **codex** (`config.toml` block):
+
+  ```toml
+  [mcp_servers.iowap]
+  url = "http://127.0.0.1:7781/mcp"
+  http_headers = { "Authorization" = "Bearer <agent-token>" }
+  ```
+
+- **opencode** (`opencode.json` — V2 schema `mcp.servers`, remote =
+  Streamable HTTP, `oauth: false` because the endpoint uses header
+  credentials only):
+
+  ```json
+  { "$schema": "https://opencode.ai/config.json",
+    "mcp": { "servers": { "iowap": { "type": "remote",
+      "url": "http://127.0.0.1:7781/mcp", "oauth": false,
+      "headers": { "Authorization": "Bearer <agent-token>" } } } } }
+  ```
+
+- **pi** — generic MCP client settings: endpoint
+  `http://127.0.0.1:7781/mcp` (HTTP/Streamable) with the header
+  `Authorization: Bearer ***`; the live probe below verifies it.
+
+- **custom** — any MCP client with Streamable-HTTP support: endpoint
+  and header as above. The **live probe** checks the setup in two steps
+  (the transport needs the initialize handshake first — its answer
+  carries the `Mcp-Session-Id` every further call sends):
+
+  ```bash
+  curl -i -X POST http://127.0.0.1:7781/mcp -H "Authorization: Bearer ***" \
+       -H "Content-Type: application/json" \
+       -H "Accept: application/json, text/event-stream" \
+       -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"probe","version":"1.0"}}}'
+  ```
+
+  ```bash
+  curl -X POST http://127.0.0.1:7781/mcp -H "Authorization: Bearer ***" \
+       -H "Mcp-Session-Id: <ID aus Schritt 1>" \
+       -H "Content-Type: application/json" \
+       -H "Accept: application/json, text/event-stream" \
+       -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+  # -> authenticated request succeeds; missing/wrong bearer gets 401
+  ```
+
+Semantics per token:
+
 - Every agent task is **bound to its token**: `task_result`,
   `artifact_download` and `artifact_link` only answer for tasks that
   this agent submitted. A different agent asking for the same task
