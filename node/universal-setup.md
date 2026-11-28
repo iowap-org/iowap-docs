@@ -11,7 +11,7 @@ host-side applications (first target: a local ComfyUI) to the fleet as
 
 Current stack (2026-11 release set): container image
 `ghcr.io/iowap-org/iowap-universal-node:latest` — node framework
-**2.3.71** with the MCP multi-bearer surface (**14 tools**, agent
+**2.3.72** with the MCP multi-bearer surface (**14 tools**, agent
 tokens with per-task binding) — and bridge daemon **bridge-v0.3.10**
 (exec contract v1.1: the daemon is a *dumb executor*, it runs the spec
 the node sends instead of resolving capability names; since T-048 the
