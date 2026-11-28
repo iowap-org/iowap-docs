@@ -11,8 +11,8 @@ host-side applications (first target: a local ComfyUI) to the fleet as
 
 Current stack (2026-11 release set): container image
 `ghcr.io/iowap-org/iowap-universal-node:latest` — node framework
-**2.3.72** with the MCP multi-bearer surface (**14 tools**, agent
-tokens with per-task binding) — and bridge daemon **bridge-v0.3.10**
+**2.3.73** with the MCP multi-bearer surface (**14 tools**, agent
+tokens with per-task binding) — and bridge daemon **bridge-v0.3.11**
 (exec contract v1.1: the daemon is a *dumb executor*, it runs the spec
 the node sends instead of resolving capability names; since T-048 the
 manifest is a declaration and `health` is advisory — entries are never
@@ -21,6 +21,11 @@ gated away, failures report at run time; since T-054 the daemon runs a
 node, …) never starts and never retries — the task answers with a
 qualified install hint instead of a silent 9009-exit, and script
 capabilities automatically run in the `bridge` workspace subdir — see
+[the capability section](#6-publish-host-capabilities-manual-checkbox-model);
+since T-055 a command stored as a **stringified list** is refused
+loudly at save and answers a terminal envelope on the daemon, since
+T-056 the capability form pre-fills the interpreter per script
+extension (dropdown) — see
 [the capability section](#6-publish-host-capabilities-manual-checkbox-model);
 since T-049 the tray ships the
 manual **Node upgrade** action, see
@@ -255,6 +260,55 @@ the unversioned name (`script files collapsed to unversioned names (N)`
 in the log, once per process). Files whose base capability no longer
 exists in `providers.yaml` are never touched.
 
+**Commands are argv lists — stringified lists are refused (node ≥
+2.3.73 / bridge ≥ 0.3.11, T-055).** The `command` value of a process
+capability is a list of argv strings; a text field may hold anything it
+can parse, but a paste of a whole list literal (`['python',
+'scripts\\systeminfo.py']` — the repr that once reached the daemon as
+`starting "['python'": exec: executable not found in %PATH%` and burned
+all three retries) is rejected **loudly at save**: the form flashes
+`command looks like a stringified list (…) — configure it as the
+individual argv fields (interpreter / script path) or use script
+upload; no JSON/repr lists in the command field` and nothing is written
+(create and update both; a rejected edit leaves `providers.yaml`
+byte-identical). The valid bracket-JSON form
+(`["python", "scripts\\tool.py"]`) stays accepted — the dashboard
+prefill and the script-upload response ride it, an ordinary
+command line with quoted payload (`--arg "a, b"`, a JSON object
+argument) keeps working. Should a mangled entry still reach the daemon
+(hand-edited `providers.yaml`, an old store), it answers the terminal
+`missing_interpreter` envelope
+`command stored as a stringified list — edit the capability (fields or
+script upload)` — no start, no retries — instead of the cryptic
+exec-not-found chase.
+
+**Interpreter dropdown (node ≥ 2.3.73, T-056).** The capability form
+sets the interpreter **halbautomatisch per dropdown**: uploading a
+script detects its extension and pre-fills the launcher segment of the
+command (everything before the script path); the dropdown stays
+editable and a change rewrites ONLY that launcher segment (script path
+and trailing arguments survive); whatever you type into the command
+field afterwards is what gets saved. Badges show availability —
+„inklusive im Windows-Image" (bundled) vs. „installierbar (hint)".
+The extension → launcher table:
+
+| Script extension | Launcher (command prefix / argv) | Badge |
+|------------------|----------------------------------|-------|
+| `.ps1` | `powershell -ExecutionPolicy Bypass -File` | inklusive im Windows-Image |
+| `.bat` / `.cmd` | `cmd /c` | inklusive im Windows-Image |
+| `.py` | `python` | installierbar (hint) — resolves via the Windows Store **python manager** (Settings → Apps → python, T-054) oder PATH |
+| `.js` / `.mjs` | `node` | installierbar (hint) — `winget install NodeJS`; fehlt node, trägt das `missing_interpreter`-Envelope den Hinweis |
+| `.sh` | `bash` — *dezent (disabled)*: Windows-Flavor bash = WSL-only; Linux hosts get an OS-aware list later | installierbar (hint) |
+| `.vbs` / cscript (JScript) | **not offered** (deprecated — the upload allowlist rejects them) | — |
+| unknown (`.exe`, others) | manual — the command stays as typed; for interpreters outside the list the **`interpreter:` field** (T-054) is the escape hatch (a name or an absolute path) | — |
+
+The dropdown is **pure UX**: nothing in the exec path gates on it (the
+T-054 rule stands — class hints, no script-type whitelist), and hand
+entries keep winning. Note: the ps1 launcher writes the proven
+T-030 upload form `powershell -NoProfile -ExecutionPolicy Bypass
+-File <script>` — `-NoProfile` rides along so the same launcher shapes
+upload prefill and dropdown rewrite.
+
 On the dashboard's capability table every row carries a **checkbox**
 showing the current published state. Tick the capabilities that should
 go live, untick the ones that should be pulled back, then press
@@ -429,7 +483,7 @@ docker ps --filter name=iowap-universal-node --format "{{.Names}} {{.Status}}"
 | MCP bearer lost / never copied | One-time display for the primary bearer — recreate the container to rotate. Agent tokens (5b) can be created/revoked freely in the dashboard instead. |
 | `401` from the MCP endpoint | Wrong or missing bearer in the agent config — compare against the agent token from section 5b or the bootstrap snippet (primary bearer). |
 | Relay not found in the UI form | mDNS discovery found nothing — type the relay address manually, or check that the relay advertises mDNS. |
-| A script capability fails with `missing_interpreter` | The command head does not resolve on this host — read the hint in the task envelope (`python` → Store python manager, `node` → `winget install NodeJS`, else PATH/`interpreter:` field). A `Windows Store alias detected` line means the Store stub answered instead of a real interpreter: install python for real (the stubs disable in Settings → Apps → App execution aliases) or set the `interpreter:` field. A task failing `script not found at <abs path>` means the script file is not in the workspace — re-upload it via the dashboard (capability edit → script upload); the capability runs in the `bridge` workspace subdir (auto-set on every command touch). |
+| A script capability fails with `missing_interpreter` | The command head does not resolve on this host — read the hint in the task envelope (`python` → Store python manager, `node` → `winget install NodeJS`, else PATH/`interpreter:` field). A `Windows Store alias detected` line means the Store stub answered instead of a real interpreter: install python for real (the stubs disable in Settings → Apps → App execution aliases) or set the `interpreter:` field. A task failing `script not found at <abs path>` means the script file is not in the workspace — re-upload it via the dashboard (capability edit → script upload); the capability runs in the `bridge` workspace subdir (auto-set on every command touch). A task failing `command stored as a stringified list — edit the capability` means the command value is a whole list literal (a repr/JSON paste) instead of argv fields — edit the capability: separate fields or script upload (T-055; the form refuses that shape at save, the envelope is the honest echo for entries predating it). |
 
 ## Related pages
 
