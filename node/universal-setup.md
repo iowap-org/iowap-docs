@@ -12,11 +12,17 @@ host-side applications (first target: a local ComfyUI) to the fleet as
 Current stack (2026-11 release set): container image
 `ghcr.io/iowap-org/iowap-universal-node:latest` — node framework
 **2.3.70** with the MCP multi-bearer surface (**14 tools**, agent
-tokens with per-task binding) — and bridge daemon **bridge-v0.3.9**
+tokens with per-task binding) — and bridge daemon **bridge-v0.3.10**
 (exec contract v1.1: the daemon is a *dumb executor*, it runs the spec
 the node sends instead of resolving capability names; since T-048 the
 manifest is a declaration and `health` is advisory — entries are never
-gated away, failures report at run time; since T-049 the tray ships the
+gated away, failures report at run time; since T-054 the daemon runs a
+**pre-exec interpreter check**: an unresolvable command head (python,
+node, …) never starts and never retries — the task answers with a
+qualified install hint instead of a silent 9009-exit, and script
+capabilities automatically run in the `bridge` workspace subdir — see
+[the capability section](#6-publish-host-capabilities-manual-checkbox-model);
+since T-049 the tray ships the
 manual **Node upgrade** action, see
 [updating the node](#7-updating-the-node-manual-from-the-tray)). The
 image builds on the plain `iowap-node-base` framework image — the
@@ -197,6 +203,41 @@ it and a down status never unpublishes anything. What publishes is the
 allowlist below; a command that cannot run reports its honest exec
 error at run time (SPEC §5), never a silent success.
 
+**Pre-exec interpreter check (bridge ≥ 0.3.10, T-054).** Before a
+process capability runs, its command head must resolve on the host —
+through the optional `interpreter:` entry field (a name or an absolute
+path; it replaces `command[0]`) when set, otherwise through PATH (on
+Windows the Store python manager's registered interpreters resolve
+there like today, nothing is downloaded). A head that does not resolve
+is **never started and never retried**: the task answers with a
+terminal `missing_interpreter` envelope carrying the qualified hint
+(and `attempted interpreter/command: …`), the Store alias stub
+(exit 9009 / "Python was not found …") answers the same envelope with
+its dedicated alias hint. The head → hint table:
+
+| Head (pattern)                            | Hint in the exec envelope |
+|-------------------------------------------|---------------------------|
+| `python` / `python3` / `py` (incl. `.exe`) | interpreter not resolvable — install via Windows Store python manager (Settings → Apps → python) oder eine python-Location in PATH; alternativ `interpreter:` im providers-Entry setzen |
+| `node` / `node.exe` (js scripts)           | Node.js not resolvable — `winget install NodeJS` oder `interpreter:` setzen |
+| anything else                              | command '<head>' not resolvable — PATH/interpreter-Feld prüfen |
+| relative script head missing in the workspace | script not found at <abs path> — re-upload via dashboard (capability edit → script upload) oder exe-workspace prüfen |
+| Store alias stub (starts, exits 9009 / "Python was not found …") | Windows Store alias detected — real install via store-manager (Stubs deaktivieren in Settings → apps → app execution aliases) |
+
+**Script capabilities run in the `bridge` workspace subdir (T-054/5).**
+The dashboard's script upload stores scripts under
+`<workspace>/bridge/scripts/`, while the daemon used to exec every
+process command with cwd = workspace ROOT — a capability addressing
+`scripts\…` therefore looked in the wrong directory (the
+`systeminfo` CWD-mismatch). The node closes this automatically: every
+create/edit whose command references `scripts\…`/`scripts/…` carries
+`workspace: bridge` unless an explicit workspace is set, and the form
+carries a **Workspace subdir** input (prefilled on edit) — an existing
+un-scoped entry heals itself on the next edit. The daemon scopes the
+exec cwd to `workspace root + spec.workspace` (self-creating), so the
+uploaded scripts resolve. Hand-written `providers.yaml` entries can
+set the same field directly; `node-cli capabilities create/update
+--workspace` is the CLI spell.
+
 On the dashboard's capability table every row carries a **checkbox**
 showing the current published state. Tick the capabilities that should
 go live, untick the ones that should be pulled back, then press
@@ -371,6 +412,7 @@ docker ps --filter name=iowap-universal-node --format "{{.Names}} {{.Status}}"
 | MCP bearer lost / never copied | One-time display for the primary bearer — recreate the container to rotate. Agent tokens (5b) can be created/revoked freely in the dashboard instead. |
 | `401` from the MCP endpoint | Wrong or missing bearer in the agent config — compare against the agent token from section 5b or the bootstrap snippet (primary bearer). |
 | Relay not found in the UI form | mDNS discovery found nothing — type the relay address manually, or check that the relay advertises mDNS. |
+| A script capability fails with `missing_interpreter` | The command head does not resolve on this host — read the hint in the task envelope (`python` → Store python manager, `node` → `winget install NodeJS`, else PATH/`interpreter:` field). A `Windows Store alias detected` line means the Store stub answered instead of a real interpreter: install python for real (the stubs disable in Settings → Apps → App execution aliases) or set the `interpreter:` field. A task failing `script not found at <abs path>` means the script file is not in the workspace — re-upload it via the dashboard (capability edit → script upload); the capability runs in the `bridge` workspace subdir (auto-set on every command touch). |
 
 ## Related pages
 
