@@ -11,7 +11,7 @@ host-side applications (first target: a local ComfyUI) to the fleet as
 
 Current stack (2026-11 release set): container image
 `ghcr.io/iowap-org/iowap-universal-node:latest` — node framework
-**2.3.70** with the MCP multi-bearer surface (**14 tools**, agent
+**2.3.71** with the MCP multi-bearer surface (**14 tools**, agent
 tokens with per-task binding) — and bridge daemon **bridge-v0.3.10**
 (exec contract v1.1: the daemon is a *dumb executor*, it runs the spec
 the node sends instead of resolving capability names; since T-048 the
@@ -237,6 +237,23 @@ exec cwd to `workspace root + spec.workspace` (self-creating), so the
 uploaded scripts resolve. Hand-written `providers.yaml` entries can
 set the same field directly; `node-cli capabilities create/update
 --workspace` is the CLI spell.
+
+**One script file per capability (node ≥ 2.3.71, T-054b).** Script
+uploads no longer create versioned copies: the dashboard's script upload
+and every capability edit overwrite the SAME file
+(`<workspace>/bridge/scripts/<name>.<ext>` — fresh bytes, fresh mtime,
+no `name.1.ext` sibling), and the capability version bump stays purely
+in `providers.yaml`/on the relay side. An exec fired between two edits
+therefore always finds the script file it references (the old
+version-suffix flow could search a file the edit had not written yet).
+Installs that carried the old pile (`systeminfo.1.py`,
+`systeminfo.1.1.py`, `systeminfo.1.1.1.py`) collapse automatically on
+the **first dashboard load**: the newest variant per base name is
+written to the unversioned name, the older variants are deleted, and
+`providers.yaml` commands referencing a collapsed file are re-pointed to
+the unversioned name (`script files collapsed to unversioned names (N)`
+in the log, once per process). Files whose base capability no longer
+exists in `providers.yaml` are never touched.
 
 On the dashboard's capability table every row carries a **checkbox**
 showing the current published state. Tick the capabilities that should
