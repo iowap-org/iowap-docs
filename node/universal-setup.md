@@ -35,9 +35,18 @@ since T-049 the tray ships the
 manual **Node upgrade** action, see
 [updating the node](#7-updating-the-node-manual-from-the-tray)). The
 image builds on the plain `iowap-node-base` framework image — the
-flavour parts (the streaming-HTTP MCP surface and the bootstrap) live
-in the [`iowap-universal-node`](https://github.com/iowap-org/iowap-universal-node)
+flavour parts (the streaming-HTTP MCP surface, the bootstrap and — since
+T-058 — the **dashboard/onboarding UI**) live in the
+[`iowap-universal-node`](https://github.com/iowap-org/iowap-universal-node)
 repo and get baked by CI.
+
+**T-058 dashboard ownership split:** the node dashboard/onboarding UI
+(port 7783) lives in the `iowap-universal-node` flavour (`mcp/` ≥ 0.1.4,
+reaching the node daemons through the `iowap.node_ui` entry point) — the
+plain `iowap-node` wheel (≥ 2.3.75) is **headless** and stops carrying
+it, so a plain node install serves no UI and manages capabilities through
+`iowap-cli`. Framework-only dashboard version notes below therefore
+resolve as *universal-node image* notes.
 
 The setup below needs no Docker CLI or GUI interaction: the daemon talks
 to the Docker Engine itself and executes the
@@ -114,7 +123,7 @@ bootstrap; afterwards it lives in the container env
 (`IOWAP_MCP_BEARER`) and the dashboard keeps the service running
 against it without ever displaying it.
 
-The node dashboard (node ≥ 2.3.74) renders **no client-config snippets
+The node dashboard (universal-node image, flavour ≥ 0.1.4) renders **no client-config snippets
 and no bearer** — the MCP endpoint card carries the service status,
 Enable/Disable and the **Generate new Bearer** rotation plus one note:
 clients configure themselves over **agent tokens** (next section) —
@@ -131,7 +140,8 @@ reference and security boundary in
 ## 5b. Agent tokens (per-agent MCP access)
 
 Multi-bearer access: create one token per MCP client and configure that
-client with its own token. The dashboard create form (node ≥ 2.3.74)
+client with its own token. The dashboard create form (universal-node
+image, flavour ≥ 0.1.4)
 takes a **target** from the dropdown — `claude`, `codex`, `hermes`,
 `pi`, `opencode` or `custom` (default `claude`) — and an **optional
 name**: leave it empty and the agent is named after the chosen target.
@@ -288,7 +298,7 @@ uploaded scripts resolve. Hand-written `providers.yaml` entries can
 set the same field directly; `node-cli capabilities create/update
 --workspace` is the CLI spell.
 
-**One script file per capability (node ≥ 2.3.71, T-054b).** Script
+**One script file per capability (universal-node image, T-054b).** Script
 uploads no longer create versioned copies: the dashboard's script upload
 and every capability edit overwrite the SAME file
 (`<workspace>/bridge/scripts/<name>.<ext>` — fresh bytes, fresh mtime,
@@ -327,7 +337,7 @@ argument) keeps working. Should a mangled entry still reach the daemon
 script upload)` — no start, no retries — instead of the cryptic
 exec-not-found chase.
 
-**Interpreter dropdown (node ≥ 2.3.73, T-056).** The capability form
+**Interpreter dropdown (universal-node image, T-056).** The capability form
 sets the interpreter **halbautomatisch per dropdown**: uploading a
 script detects its extension and pre-fills the launcher segment of the
 command (everything before the script path); the dropdown stays
@@ -369,7 +379,8 @@ the relay receives the new full capability list on the next heartbeat.
 Because the worker heartbeat is a **full replace**, pulling a
 capability back deletes it from the relay's discovery automatically.
 
-**Legacy baked entries normalize themselves (node ≥ 2.3.70).** If your
+**Legacy baked entries normalize themselves (universal-node image,
+T-054-era normalization, T-058 re-gated to the flavour).** If your
 `node.yaml` was recomposed by an older node release and still carries a
 provider entry under its published `host.*` name without the
 `bridge`/`bridge_name` router fields, the node recognizes that legacy
