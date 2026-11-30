@@ -16,7 +16,7 @@ tokens with per-task binding; since 2.3.74 the dashboard carries
 **agent-token config snippets with a per-client target dropdown** —
 claude/codex/hermes/pi/opencode/custom — while the MCP endpoint card
 shows status/rotation only, no primary bearer in any render) — and
-bridge daemon **bridge-v0.3.11**
+and bridge daemon **bridge-v0.3.12**
 (exec contract v1.1: the daemon is a *dumb executor*, it runs the spec
 the node sends instead of resolving capability names; since T-048 the
 manifest is a declaration and `health` is advisory — entries are never
@@ -31,7 +31,12 @@ loudly at save and answers a terminal envelope on the daemon, since
 T-056 the capability form pre-fills the interpreter per script
 extension (dropdown) — see
 [the capability section](#6-publish-host-capabilities-manual-checkbox-model);
-since T-049 the tray ships the
+since T-059 the bootstrap **browser hand-off waits for the container**:
+the daemon probes the onboarding URL (~1.5 s apart, up to 5 checks)
+before opening the browser and gives up with the copyable URL instead of
+opening a dead tab — see
+[the registration step](#4-register-the-node-in-the-web-ui); since T-049
+the tray ships the
 manual **Node upgrade** action, see
 [updating the node](#7-updating-the-node-manual-from-the-tray)). The
 image builds on the plain `iowap-node-base` framework image — the
@@ -94,7 +99,10 @@ Run the `.exe`. On the first start the daemon bootstraps everything:
    pull and container creation via the vendored `universal-node` compose
    profile — with the bridge token and a freshly generated MCP bearer
    injected as environment variables.
-3. The onboarding web UI opens its port (see step 4).
+3. The onboarding web UI opens its port (see step 4). The daemon waits
+   for it before the browser hand-off (probe rhythm ~1.5 s, up to 5
+   checks, T-059): a still-starting container shows the give-up message
+   with the copyable URL instead of a dead tab.
 
 A later daemon start that finds the container already running skips the
 bootstrap entirely — same container, no new tokens.
