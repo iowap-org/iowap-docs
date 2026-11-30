@@ -186,6 +186,8 @@ daemon-style consumers; everything else arrives unfiltered.
 | POST | `/relay/v2/storage/upload` | `rt_…` | Upload a file as an artifact (multipart, default limit 100 MiB) |
 | GET | `/relay/v2/storage/files/{artifact_id}` | `rt_…` | Download an artifact (efficient streaming response) |
 | GET | `/relay/v2/storage/files/{artifact_id}/meta` | `rt_…` | Artifact metadata |
+| GET | `/relay/v2/storage/files/{artifact_id}/dl/{token}` | (link token) | Redeem a temporary storage file link |
+| POST | `/relay/v2/storage/files/{artifact_id}/link` | `rt_…` | Create a temporary storage file link |
 | DELETE | `/relay/v2/storage/files/{artifact_id}` | `rt_…` | Delete an artifact |
 | GET | `/relay/v2/storage/list` | `rt_…` | List artifacts (`?task_id=…`) |
 | POST | `/relay/v2/storage/chunked/init` | `rt_…` | Start a chunked upload |
