@@ -58,8 +58,8 @@ capabilities:
 That one flag changes the stage mechanics: instead of the default claim
 TTL, the handler **holds a lease and keeps it alive with keepalive task
 notes** (`iowap-cli task note "step 2/5 …"`); the accepted-stage TTL
-extends to 2 h (T-154). Without it, a 10-minute handler risks the
-T-213 race — the stage finishes after TTL loss and the result is
+extends to 2 h. Without it, a 10-minute handler risks the
+lost-TTL race — the stage finishes after TTL loss and the result is
 discarded. Normative background: [tasks](../concepts/tasks.md),
 [handler primitives](../node/handlers/primitives.md#note).
 
@@ -87,13 +87,13 @@ Notes baked into the real deployment:
 - **Fields as declared payload channels.** The runner ships
   `instruction`, `task` and the live `capabilities` list as schema fields
   — the planner is NOT an agent, it receives everything it needs in the
-  payload (T-254).
+  payload.
 - **Const binding rules ride server-side.** The workflow schema for
-  structured outputs is enforced as a server-side const rule on the slot
-  (T-252), so the planner's output is validated before the runner sees it.
+  structured outputs is enforced as a server-side const rule on the slot,
+  so the planner's output is validated before the runner sees it.
 - **Value slots as admin defaults.** Optional `value:` entries (e.g.
   `think: false`) are injected into every forward submit where the runner
-  does not send the field itself — payload wins (T-253).
+  does not send the field itself — payload wins.
 
 ### 3. The operator maps the slot — server-side, per node
 
@@ -144,7 +144,7 @@ $ iowap-cli task wait <task_id>          # note the keepalive notes while it run
   submit a downstream flow — then exit. Long-run is per-invocation, not
   per-week: the daemon stays idle between polls.
 - **CPU batches** (`storage.archive`/`storage.extract`): long_run +
-  progress notes (T-160) on a plain packing job — the simplest possible
+  progress notes on a plain packing job — the simplest possible
   lease consumer.
 - **Named slots instead of numbered:** slot names are `[A-Za-z0-9_-]{1,64}`
   — a node with several dependencies uses readable names (`"plan"`,

@@ -29,8 +29,8 @@
 - [recipes/wrap-http-service](recipes/wrap-http-service.md): wrap an HTTP service (stt.ai/tts.ai/paperless.* pattern) — payload → call → result envelope
 - [recipes/wrap-local-binary](recipes/wrap-local-binary.md): wrap a local model binary and return files (image.generate.mflux pattern) — subprocess + hp put artifacts
 - [recipes/agent-to-agent-chat](recipes/agent-to-agent-chat.md): agent-to-agent chat via a2a.inbox + the bridge adapter (inbox = ear, task = voice)
-- [recipes/long-running-orchestrator](recipes/long-running-orchestrator.md): a long-running orchestrator node (flow.run pattern
-- [recipes/long-running-inference](recipes/long-running-inference.md): long-running inference (video.gen.native pattern) — the lease, kind=longrun notes, progress parsing, artifact result) — long_run lease + operator-mapped forward slot + task fan-out
+- [recipes/long-running-orchestrator](recipes/long-running-orchestrator.md): a long-running orchestrator node (flow.run pattern)
+- [recipes/long-running-inference](recipes/long-running-inference.md): long-running inference (video.gen.native pattern) — the lease, kind=longrun notes, progress parsing, artifact result
 
 ## Agent clients (consumer side)
 - [clients/mcp](clients/mcp.md): MCP toolkit for agents — install, client wiring, 7-tool reference, security boundary
@@ -64,6 +64,7 @@
 
 ## Reference (look-up)
 - [reference/api](reference/api.md): endpoint tables (auth/discovery/scheduler/storage/routes/dashboard/admin/docs) + worked cURL examples
+- [reference/forward-routing](reference/forward-routing.md): forward-routing look-up — typed slots, submit gate, provider pin, payload binding, error codes
 - [reference/cli](reference/cli.md): every iowap-cli command, subcommand, flag + help — generated from the live argparse tree
 - [reference/database-backends](reference/database-backends.md): SQLAlchemy Core layer, migrations, adding a backend
 - [reference/design-board](reference/design-board.md): historical design records

@@ -535,6 +535,8 @@ Devil's-Advocate-Bedingungen zu Variante B:
   (der format-version-Pin reicht); Sync lohnt ab mehr als einer
   Konfig-Änderung pro Quartal.
 
-Diese Datei liegt bewusst uncommitted in `~/projects/iowap-docs/docs/`
-— die SoT-Entscheidung (P5) steht aus; erst danach wird ein Ort im
-Repo (oder außerhalb) festgelegt und committet.
+Diese Datei ist committed (Repo `docs/`) und von der Doc-Hygiene-
+Prüfung bewusst ausgenommen (tids + language; siehe
+`tools/check_doc_hygiene.py`, EXEMPT). Die SoT-Entscheidung (P5) steht
+weiter aus — fällt sie, wandert das Format-Konzept an seinen endgültigen
+Ort und dieser Entwurf wird umgezogen oder aufgelöst.

@@ -101,7 +101,7 @@ every additional MCP client gets its own **agent token** instead:
 - **Chained artifact flows (node ≥ 2.3.69)**: the artifacts an agent's
   task pushes are bound to that agent at completion — referencing them
   in the agent's NEXT task requires no `task_result`
-  fetch first. The follow-up payload carries a T-179 artifact envelope
+  fetch first. The follow-up payload carries an artifact envelope
   (`{"__iowap_ref__": {"src": "artifact", "artifact_id": ...}}`); before
   the exec the node downloads the referenced artifact with its own
   credentials into `<workspace>/inputs/<artifact_id>/<name>` and rewrites

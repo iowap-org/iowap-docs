@@ -61,7 +61,7 @@ Node-owned forward-slot metadata, delivered with every heartbeat. The
 classic form declares plain routing handles; typed declarations (server
 since migration 16) add `type`, `value`, `ref` and `input_schema` —
 semantics and submit gate:
-[forward routing](../concepts/forward-routing.md#typed-slots):
+[forward routing](../reference/forward-routing.md#typed-slots):
 
 ```yaml
 forward_slots:
@@ -87,7 +87,7 @@ forward_slots:
 | `type` | all | Registry value; exact match, no case-folding |
 | `value` | `text`/`bool` | The slot's constant; forbidden on `forward` |
 | `ref_slot`/`ref_field` | `text`/`bool` | Whole pair → a `forward` slot |
-| `input_schema` | `forward` | Structure-only dict (payload contract: T-247) |
+| `input_schema` | `forward` | Structure-only dict — the declared fields are the payload contract |
 
 A declaration is atomic: an invalid entry (unknown type, wrong value
 kind, half ref, misdirected ref) rejects the whole heartbeat update

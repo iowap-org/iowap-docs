@@ -53,7 +53,7 @@ Heartbeat body reference: [worked examples](#worked-examples-curl) below.
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | POST | `/relay/v2/scheduler/tasks` | `rt_…` | Submit a task DAG |
-| GET | `/relay/v2/scheduler/tasks` | `rt_…` | List tasks — filterable by `status` (comma-separated), `submitted_by`, `owner_node_id`, `created_since`, `created_until` (T-268) |
+| GET | `/relay/v2/scheduler/tasks` | `rt_…` | List tasks — filterable by `status` (comma-separated), `submitted_by`, `owner_node_id`, `created_since`, `created_until` |
 | GET | `/relay/v2/scheduler/tasks/{task_id}` | `rt_…` | Task detail (stages, artifacts, notes) |
 | POST | `/relay/v2/scheduler/task-simple` | `rt_…` | Submit a single-stage task |
 | POST | `/relay/v2/scheduler/claim` | `rt_…` | Claim one pending stage — response includes `capability_details` when metadata was advertised |
@@ -93,13 +93,13 @@ admin role (admin node token, human admin session or the master user).
 |---|---|---|---|
 | GET | `/relay/v2/forward-mappings` | admin | List mappings; optional `?node=<node_id>` filter (validated against registered nodes) |
 | GET | `/relay/v2/forward-mappings/slots` | admin | List declared slots |
-| PUT | `/relay/v2/forward-mappings/{node_id}/{slot}` | admin | Upsert one mapping, body `{"target_capability": "…", "target_node_id": "<node_id>", "binding": {"rules": [{"sources": ["…"], "target": "…"}], "separator": "\n\n"}}` (the optional provider pin, T-246; the optional payload binding, T-247) |
+| PUT | `/relay/v2/forward-mappings/{node_id}/{slot}` | admin | Upsert one mapping, body `{"target_capability": "…", "target_node_id": "<node_id>", "binding": {"rules": [{"sources": ["…"], "target": "…"}], "separator": "\n\n"}}` (both optional: provider pin and payload binding) |
 | DELETE | `/relay/v2/forward-mappings/{node_id}/{slot}` | admin | Delete one mapping |
 
 `GET` rows carry `node_id`, `slot`, `target_capability`, `target_node_id`
 (the optional provider pin, `null` = unpinned = "any capable provider"),
 `binding` (the parsed payload binding — native object or `null` for
-legacy passthrough; T-247), `created_at`, `updated_at`. `PUT` is an
+legacy passthrough), `created_at`, `updated_at`. `PUT` is an
 upsert: an existing `(node_id, slot)` keeps its `created_at`, gets its
 `updated_at` bumped, and stores the new target. The PUT is a
 **full-row replace** — a body that omits `target_node_id` (or sends
@@ -110,7 +110,7 @@ advertise the target capability itself, node-scoped (`422
 target_node_lacks_capability`); unpinned PUTs keep the legacy ladder. A
 sent binding's rules must pass the shape check (`forward_binding_invalid`)
 and reference declared contract fields in both branches — see
-[payload binding](../concepts/forward-routing.md#payload-binding); the
+[payload binding](../reference/forward-routing.md#payload-binding); the
 four binding codes are PUT-scoped, `forward_binding_invalid` also
 refuses submits whose *stored* binding is corrupt. Both mutations write
 an audit entry (`forward.mapping_upsert` / `forward.mapping_delete`;
@@ -123,13 +123,13 @@ metadata and carry exactly `node_id`, `slot`, `label`, `description`,
 `forward`), `value` / `input_schema` (parsed native JSON), `ref_slot`,
 `ref_field` and `updated_at`. Nodes declare them via the worker
 heartbeat, never via this API; a rejected declaration (422
-`forward_slot_invalid`, heartbeat-scoped — since T-247 also when a
+`forward_slot_invalid`, heartbeat-scoped — also when a
 declared ref's `ref_field` is not a field of the referenced slot's
 `input_schema`, or the referenced slot declares no schema at all) leaves
 the previous slots
 intact, and a submit against a declared `text`/`bool` slot is refused
 with `forward_slot_not_routable` (422) before mapping resolution (see
-[typed slots](../concepts/forward-routing.md#typed-slots)).
+[typed slots](../reference/forward-routing.md#typed-slots)).
 
 Error codes (the API detail string is always `<code>: <message>`):
 
@@ -394,7 +394,7 @@ curl -s -X POST "http://${RELAY_HOST}:8788/relay/v2/scheduler/task-simple" \
 # Pin to a specific node:
 #   add "owner_node_id": "<node_id>" to either form
 
-# Visibility (T-005g + T-227):
+# Visibility:
 #   a task with a set owner is readable only by that owner, the sender
 #   (submitted_by = the authenticated node, server-derived — a body
 #   "submitted_by" is ignored) and admins. Ownerless tasks are readable
@@ -426,7 +426,7 @@ curl -s -X POST "http://${RELAY_HOST}:8788/relay/v2/scheduler/tasks" \
 
 Errors: `422` (payload > max, priority out of 0–10); `404` unknown
 capability (task-simple) or unknown `depends_on` id. task-simple queues
-pending while the capability is busy (T-229) — no 503.
+pending while the capability is busy — no 503.
 
 ### List tasks with filters
 
@@ -449,7 +449,7 @@ Filter rules:
   different value answers `400` (never rewritten, never widened).
 - `created_since` / `created_until`: ISO-8601 timestamps (naive treated as
   UTC, `Z` accepted), SQL-side `created_at` bounds. Invalid → `422`.
-- Filters AND-combine and only narrow the T-005g/T-227 readable set — they
+- Filters AND-combine and only narrow the readable set — they
   never extend it.
 
 

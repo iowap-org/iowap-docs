@@ -24,6 +24,22 @@ the git-clone dev path with `pip install -e .`):
 ```bash
 curl -fsSL https://raw.githubusercontent.com/iowap-org/iowap-node/main/install.sh | bash
 ```
+```
+
+The one-liner pipes the installer from `main`, so the script can change
+between two installs. For a reproducible install, pin the installer to a
+release tag, read it, then run it:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/iowap-org/iowap-node/wheel-v2.3.75/install.sh -o install.sh
+# -> read the script (it is plain bash); then: bash install.sh
+```
+
+`install.sh` itself ships no sibling checksum (unlike the bridge release
+assets below, which carry `.sha256` files); the pinned tag URL is the
+immutability guarantee. The installed package comes from PyPI, whose
+distribution files are content-hashed in `pip`.
+
 
 **From PyPI (manual)** — plain pip; use a dedicated venv (the import
 namespace is the package dir `nodes`):

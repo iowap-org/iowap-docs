@@ -46,10 +46,10 @@ register → poll approval → heartbeat → claim → execute → complete
    a temporary token, and a registration secret.
 2. **Wait for approval** — an admin activates the node in the dashboard or
    via the admin API; the node polls `POST /relay/v2/auth/status`.
-3. **Heartbeat** every `heartbeat_interval_seconds` (default **10 s**) →
+3. **Heartbeat** every `heartbeat_interval` (node config, default **8 s**) →
    the status moves from `approved` to `online`. A node that stays silent
-   for `intervals × heartbeat_timeout_multiplier` (default 5 × 10 s = 50 s)
-   is marked `offline`.
+   for `heartbeat_interval_seconds × heartbeat_timeout_multiplier`
+   (relay-side window, default 5 × 10 s = 50 s) is marked `offline`.
 4. **Claim** a stage matching one of its capabilities.
 5. **Execute** the action described in the stage payload.
 6. **Complete** by submitting the result (or an `error` dict) to the relay.

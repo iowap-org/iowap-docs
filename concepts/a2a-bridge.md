@@ -128,7 +128,7 @@ a crash after hand-off but before the clear can repeat a bundle — accepted,
 a duplicate turn is harmless context noise). Authorization for bundles runs
 inside the gateway framework, same as the direct message path.
 
-Deliberate divergence from the unified T-080 semantics: the post-flush
+Deliberate divergence from the unified-thread digest semantics: the post-flush
 cooldown gates **flushes** (timer pass and window-elapsed entry flushes),
 never interactive single messages — an isolated message arriving right
 after a bundle flush dispatches immediately.
@@ -157,7 +157,7 @@ flush as one bundled turn when the window elapses (25 s, idle timer) or the
 burst cap (8 messages) is reached. Attachments and `/unified` commands
 bypass the digest; `type: status`/`probe` messages never reach it (the
 wrapper routes them before the inbox file exists). Post-flush cooldown
-follows the T-080 semantics.
+follows the unified-thread digest semantics.
 
 ## What it is NOT
 

@@ -173,9 +173,9 @@ trust can be expressed, two nodes have to be able to talk to each other at
 all — and today they cannot do that without the operator copying keys by
 hand. So the path starts with the connection, not with the transport.
 
-### 1. The address model, and the handshake (T-118, T-113, T-114)
+### 1. The address model, and the handshake
 
-**First the address model changes (T-118).** A node currently knows *peers* — a
+**First the address model changes.** A node currently knows *peers* — a
 configured remote endpoint with a token. It should know *recipients*: a
 person addressable over several transports, each with its own route, with
 one key belonging to the person rather than to the transport. The peer
@@ -227,7 +227,7 @@ other, complete a handshake, exchange capabilities encrypted, and a
 capability granted on one side shows up on the other — with no manual key
 copy anywhere in the setup.
 
-### 2. One real transport, and encryption in the envelope (T-112, T-100, T-111)
+### 2. One real transport, and encryption in the envelope
 
 The transport is the reason the whole thing exists — an asynchronous
 channel that moves an encrypted attachment. Today only the HTTP path
@@ -313,19 +313,19 @@ reply to a request it is still waiting for.
 **Test before moving on:** a forwarded task returns its result over the
 same asynchronous channel, whenever it arrives.
 
-### 6. Growth (T-104, T-105, T-106, T-107)
+### 6. Growth
 
 Only after the trust model is explicit does the topology become
 interesting:
 
-- **Capability pinning** (T-104) — the interface fingerprint travels in
+- **Capability pinning** — the interface fingerprint travels in
   the envelope already; what is missing is the comparison that detects a
   remote capability changing shape instead of silently misusing it.
-- **Back-pressure** (T-105) — queue depth and load-based routing, so a
+- **Back-pressure** — queue depth and load-based routing, so a
   congested side does not absorb work it cannot serve.
-- **P2P discovery** (T-106) — the mesh as a search space for
+- **P2P discovery** — the mesh as a search space for
   capabilities.
-- **Channel model / gateway** (T-107) — a federation node as an open
+- **Channel model / gateway** — a federation node as an open
   gateway rather than a relay bridge.
 
 **Test before moving on:** a node can find and reach capabilities across a
@@ -337,7 +337,7 @@ mesh, under an explicit grant.
 - **A relay-to-relay protocol** is never on the path — the relays stay
   clueless by construction, and the handshake happens between nodes, not
   between relays.
-- **A universal channel model** (T-107) is last, not first: the channel
+- **A universal channel model** is last, not first: the channel
   abstraction exists so the *grant* model can be transport-independent,
   not so every channel can be supported.
 - **The relay does not join the handshake** — it records permissions and

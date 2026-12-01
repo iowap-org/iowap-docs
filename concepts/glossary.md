@@ -12,7 +12,7 @@ exactly these terms — humans and AI readers can rely on one vocabulary.
 | **Stage** | A single unit of work inside a task DAG — one capability, one payload, one result. |
 | **Task** | A collection of stages with `depends_on` edges, submitted by a client. |
 | **DAG** | The directed acyclic graph of a task's stages. |
-| **Heartbeat** | Periodic node update reporting status, load, availability, capabilities. Default every 10 s. |
+| **Heartbeat** | Periodic node update reporting status, load, availability, capabilities. Nodes send every `heartbeat_interval` (default 8 s); the relay marks a node offline after `heartbeat_interval_seconds × heartbeat_timeout_multiplier` of silence (default 5 × 10 s = 50 s). |
 | **Claim** | A node takes a pending stage matching its capabilities; the stage becomes `claimed` for up to `claim_ttl_seconds`. |
 | **Complete** | A node submits a claimed stage's result (or error) to the relay. |
 | **Orphaned** | Stage whose long-run lease expired (no worker notes for 2 h); resumable, no error by itself. See [tasks](tasks.md). |
@@ -20,7 +20,7 @@ exactly these terms — humans and AI readers can rely on one vocabulary.
 | **Registration secret** (`rs_…`) | Recovery-only credential. TTL 7 days at issue, rotated on every recovery use. |
 | **Temporary token** (`tp_…`) | 24 h token issued on registration; replaced after admin approval. |
 | **Master admin seed** (`adm_…`) | Emergency dashboard credential created on the relay host, stored as bcrypt hash. |
-| **Master-seed session** | The 1 h signed `relay_user` cookie issued after a master-seed dashboard login (T-025). Bootstrap/recovery only — day-to-day auth is a human admin account. |
+| **Master-seed session** | The 1 h signed `relay_user` cookie issued after a master-seed dashboard login. Bootstrap/recovery only — day-to-day auth is a human admin account. |
 | **Dashboard** | The web UI (session cookie auth) — node approval, task view, metrics. |
 | **Dynamic node route** | HTTP route a node registers via heartbeat; the relay proxies authenticated requests to it. Fail-closed upstream validation. |
 | **Temp bridge route** | TTL'd route tied to a `channel_id` for large-file streaming; reaped by a watchdog. |

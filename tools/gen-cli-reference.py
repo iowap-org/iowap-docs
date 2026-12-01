@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -21,9 +22,15 @@ SKIP_GLOBAL = {"json", "log_level", "func", "help"}
 
 
 def clean_help(text: str | None) -> str:
+    """Normalize help text; strip task-id annotations (status-quo-only rule)."""
     if not text:
         return ""
-    return " ".join(text.split()).replace("|", "\\|")
+    out = " ".join(text.split()).replace("|", "\\|")
+    out = re.sub(r'T-\d{3}(?:\s*/\s*T-\d{3})*', '', out)
+    out = re.sub(r'\(\s*\)', '', out)
+    out = re.sub(r'\s*,\s*\)', ')', out)
+    out = re.sub(r'\(\s*,\s*', '(', out)
+    return re.sub(r'\s{2,}', ' ', out).strip()
 
 
 def is_flag(action) -> bool:

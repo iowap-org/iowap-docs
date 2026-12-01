@@ -21,10 +21,10 @@ Every command, subcommand, flag and its help of the **node** CLI — generated *
 | `node` | Node operations (list, info, busy/idle/status). |
 | `server` | Inspect a relay server (health, metrics) without node credentials. |
 | `relay` | Relay connection management (pin URL or discover via mDNS). |
-| `route` | Manage temporary bridge routes (T-136). |
-| `bridge` | Upload/download large files via a temp bridge route (T-129/T-153). |
-| `file` | Send/get files via the generic transfer ladder (T-164). |
-| `hp` | Handler primitives for handler scripts (T-179). |
+| `route` | Manage temporary bridge routes . |
+| `bridge` | Upload/download large files via a temp bridge route . |
+| `file` | Send/get files via the generic transfer ladder . |
+| `hp` | Handler primitives for handler scripts . |
 | `status` | Print worker_status.json content. |
 | `reload` | Send SIGHUP to running daemon. |
 | `artifact` | Artifact operations. |
@@ -53,7 +53,7 @@ Complete a claimed stage.
 | Argument/Flag | Meaning |
 |---|---|
 | ``stage_id`` | Stage ID to complete. *(positional)* |
-| `--task` | Task ID of the stage (default: RELAY_TASK_ID env, T-179). |
+| `--task` | Task ID of the stage (default: RELAY_TASK_ID env). |
 | `--result-file` | Path to a JSON file containing the result dict. |
 
 ### `task`
@@ -91,7 +91,7 @@ Wait for a task to complete and show result.
 
 #### `task note`
 
-Append a free-form note to a task (T-052 mini-chat).
+Append a free-form note to a task ( mini-chat).
 
 | Argument/Flag | Meaning |
 |---|---|
@@ -163,6 +163,75 @@ Show detailed info for a single capability registered on the relay.
 | Argument/Flag | Meaning |
 |---|---|
 | ``name`` | Capability name to query. *(positional)* |
+
+#### `capabilities create`
+
+Create one workspace capability (dashboard store).
+
+| Argument/Flag | Meaning |
+|---|---|
+| `--name` | Capability name (: dashboard name regex). |
+| `--type` | Capability type: process or http (validated by the store). |
+| `--summary` | Short human description. |
+| `--command` | Process command text (argv template; parsed like the dashboard form). |
+| `--args <ARG>` | Extra tokens appended to --command. |
+| `--script` | Store this script (dashboard upload rules) and prefill --command with its default argv. |
+| `--max-parallel` | Scheduler parallelism (≥1, default 1). |
+| `--cost` | Admission points (≥0, default 1). |
+| `--artifacts-glob` | Glob of artifacts the run may emit. |
+| `--workspace` | Workspace-relative subdir the exec runs in (default: auto 'bridge' for scripts/… commands). |
+| `--version` | Entry version X.Y.Z (default 1.0.0; update auto-bumps unless set). |
+| `--url-template` | http type: URL template (exec mapping). |
+| `--method` | http type: HTTP method (GET/POST/PUT/PATCH/DELETE; default POST). |
+| `--body-template` | http type: request body template. |
+| `--result-path` | http type: JSON path of the stage result. |
+| `--artifact-paths` | http type: comma-separated artifact JSON paths. |
+| `--health-url` | http type: health probe URL. |
+| `--publish` | Also add the capability to the bridge allowlist (set_capability_published). |
+
+#### `capabilities update`
+
+Edit one workspace capability in place (name immutable, auto-bump) — or, field-less with --publish/--unpublish, toggle the bridge allowlist only.
+
+| Argument/Flag | Meaning |
+|---|---|
+| `--name` | Capability name (the immutable routing key). |
+| `--type` | Capability type: process or http (validated by the store). |
+| `--summary` | Short human description. |
+| `--command` | Process command text (argv template; parsed like the dashboard form). |
+| `--args <ARG>` | Extra tokens appended to --command. |
+| `--script` | Store this script (dashboard upload rules) and prefill --command with its default argv. |
+| `--max-parallel` | Scheduler parallelism (≥1, default 1). |
+| `--cost` | Admission points (≥0, default 1). |
+| `--artifacts-glob` | Glob of artifacts the run may emit. |
+| `--workspace` | Workspace-relative subdir the exec runs in (default: auto 'bridge' for scripts/… commands). |
+| `--version` | Entry version X.Y.Z (default 1.0.0; update auto-bumps unless set). |
+| `--url-template` | http type: URL template (exec mapping). |
+| `--method` | http type: HTTP method (GET/POST/PUT/PATCH/DELETE; default POST). |
+| `--body-template` | http type: request body template. |
+| `--result-path` | http type: JSON path of the stage result. |
+| `--artifact-paths` | http type: comma-separated artifact JSON paths. |
+| `--health-url` | http type: health probe URL. |
+| `--publish` | After the edit (or alone, field-less): add to the bridge allowlist. |
+| `--unpublish` | Field-less only: remove the capability from the bridge allowlist. |
+
+#### `capabilities delete`
+
+Remove one workspace capability (destructive).
+
+| Argument/Flag | Meaning |
+|---|---|
+| `--name` | Capability name to delete. |
+
+#### `capabilities script-upload`
+
+Store a capability script under <workspace>/bridge/scripts (extension allowlist, 2 MB cap).
+
+| Argument/Flag | Meaning |
+|---|---|
+| `--file` | Path of the script to store (basename becomes the stored name). |
+| `--stdin` | Read the script bytes from stdin (requires --name). |
+| `--name` | Override the filename (required with --stdin; must carry an allowed extension). |
 
 ### `node`
 
@@ -267,7 +336,7 @@ Targeted mDNS lookup for the relay service name.
 
 ### `route`
 
-Manage temporary bridge routes (T-136).
+Manage temporary bridge routes .
 
 #### `route register`
 
@@ -299,7 +368,7 @@ List this node's own routes (temp + permanent).
 
 ### `bridge`
 
-Upload/download large files via a temp bridge route (T-129/T-153).
+Upload/download large files via a temp bridge route .
 
 #### `bridge upload`
 
@@ -331,7 +400,7 @@ Open a bridge channel and stream a large file FROM the storage node.
 
 ### `file`
 
-Send/get files via the generic transfer ladder (T-164).
+Send/get files via the generic transfer ladder .
 
 #### `file send`
 
@@ -365,7 +434,7 @@ Get a file via inline/bridge (auto-chosen by capability).
 
 ### `hp`
 
-Handler primitives for handler scripts (T-179).
+Handler primitives for handler scripts .
 
 #### `hp put`
 
@@ -422,6 +491,16 @@ Upload a local file as an artifact to the relay.
 | `--name` | Artifact name (default: filename). |
 | `--task-id` | Optional task ID to associate with. |
 | `--stage-id` | Optional stage ID to associate with. |
+
+#### `artifact link`
+
+Create a short-lived signed download URL for an artifact.
+
+| Argument/Flag | Meaning |
+|---|---|
+| ``artifact_id`` | The artifact ID to link. *(positional)* |
+| `--ttl-seconds` | Link TTL in seconds (server default: 900; accepted 30..86400). |
+| `--max-downloads` | Download cap (server default: 1; accepted 1..10). |
 
 ### `docs`
 

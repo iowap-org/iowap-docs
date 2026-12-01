@@ -54,7 +54,7 @@ only ([config](config.md)).
 
 Capabilities authored in the **node dashboard** (bridge/provider
 capabilities without a local handler) follow a **manual publish** model
-(T-045) instead of per-entry `auto_publish` flags:
+instead of per-entry `auto_publish` flags:
 
 - A newly created capability starts **unpublished** — it joins the
   profile but stays invisible to the relay until you publish it.
@@ -85,7 +85,7 @@ capabilities without a local handler) follow a **manual publish** model
   server-side), so an unpublished capability disappears from the
   relay's discovery automatically.
 
-The daemon manifest's `health` field is **advisory** (T-048): the
+The daemon manifest's `health` field is **advisory**: the
 manifest is a declaration, not a health gate. A `health: "down"` entry
 stays in the manifest and is never dropped or un-published because of
 its health — the allowlist above keeps deciding what goes live, and a
@@ -114,8 +114,7 @@ a capability block are rejected):
   `budget`) are both free. An invalid hand-edited value in the active
   file degrades to "axis off" — `validate`/`publish` are the loud path.
 - `node_name`, `description` — node overrides.
-- `node_cli_path` — **maintained by iowap-cli itself** (since wheel
-  2.3.20, T-226): every invocation and the daemon start stamp their own
+- `node_cli_path` — **maintained by iowap-cli itself** (since wheel 2.3.20): every invocation and the daemon start stamp their own
   absolute console-script path as the top-level key; `capabilities
   publish` re-stamps after its byte-exact copy. The write is
   drift-guarded (no mtime churn while the value matches) and

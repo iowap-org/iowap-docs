@@ -21,7 +21,7 @@ caller ◀── result: artifact reference to the video
 
 Without the lease, a 10-minute render races the 300 s claim TTL: the
 handler finishes after the relay already gave the stage up — result
-discarded (the T-213 failure). The lease decouples *how long the work
+discarded. The lease decouples *how long the work
 takes* from *how long the claim lives*.
 
 ## What changes vs. the fast binary recipe
@@ -43,7 +43,7 @@ takes* from *how long the claim lives*.
   type: tool
   claimable: true
   handler: /Users/<user>/.relay/handlers/video-gen-h3c.sh
-  long_run: true            # T-154: lease instead of the 300 s claim timeout
+  long_run: true            # lease instead of the 300 s claim timeout
   max_parallel: 1           # one model instance — queue, do not OOM
   timeout: 10800            # hard ceiling (3 h); the lease floor covers the
                             # in-between case, the hard limit ends runaways

@@ -25,6 +25,21 @@ offers update / override / uninstall:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/iowap-org/iowap-server/main/install.sh | bash
 ```
+```
+
+The one-liner pipes the installer from `main`, so the script can change
+between two installs. For a reproducible install, pin the installer to a
+release tag, read it, then run it:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/iowap-org/iowap-server/wheel-v2.0.3/install.sh -o install.sh
+# -> read the script (it is plain bash); then: bash install.sh
+```
+
+`install.sh` itself ships no sibling checksum (the released Docker images
+and PyPI distributions are content-addressed on their registries); the
+pinned tag URL is the immutability guarantee.
+
 
 **From PyPI** — relay/server as a Python package:
 
@@ -259,7 +274,7 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8788/relay/v2/discover
 |---------|----------|
 | Boot refuses: session secret | Set `session_secret` (≥ 32 chars) in config.yaml or via env — see §2 |
 | `iowap.local` not found | Use the relay IP; check Avahi on the relay host / mDNS reflector on the router |
-| Port 8788 in use | `ss -lntp | grep 8788`, stop the other process, restart |
+| Port 8788 in use | `ss -lntp \| grep 8788`, stop the other process, restart |
 | Node stays `pending` | Approve in dashboard / admin API (see [admin](admin.md)) |
 | `database is locked` | Another relay process on the same DB file — stop duplicates |
 | `no such table` | Migration did not run — backup the DB, restart, runner fires |

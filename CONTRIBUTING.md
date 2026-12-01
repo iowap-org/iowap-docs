@@ -31,7 +31,11 @@ enforces this mechanically: `tools/check_api_routes.py` diffs the endpoint
 tables in `reference/api.md` against the relay app's OpenAPI spec (a
 registered-route claim can no longer drift from code), and
 `tools/check_captures.py` rejects unsafe IPs, full token shapes, and own
-domains in any Markdown.
+domains in any Markdown, and `tools/check_doc_hygiene.py` fails on task
+ids in prose, torn table rows (cell count != header), and German words in
+body text. Deliberate exemptions live in that tool's `EXEMPT` table (the
+German working draft under `docs/`, and `captures/` — verbatim relay
+output, which must never be rewritten).
 
 **Status quo only:** no task ids (`T-xxx`), no phase numbers, no dates in
 prose. Version hints only where functionally relevant (`since 2.3.9`).
@@ -53,7 +57,8 @@ admonitions (`!!! note`), GitHub alerts (`> [!WARNING]`), task lists
 
 ## House rules
 
-- English only.
+- English only (`tools/check_doc_hygiene.py` enforces a heuristic scan;
+  German-only words or umlaut-word lines fail the CI).
 - IPs and hostnames in examples: RFC 5737 test ranges (`192.0.2.x`,
   `203.0.113.x`) and `example.com` — never real addresses.
 - Relative links (check_links.py enforces them).
@@ -68,7 +73,9 @@ admonitions (`!!! note`), GitHub alerts (`> [!WARNING]`), task lists
    `grep -nE '^#{1,3} .*\((T-[0-9]+|Phase [0-9]+)\)' <file>` → must be empty.
 3. Add it to `llms.txt` (one line, correct section) **and** link it from
    at least one other page (no orphans).
-4. `python3 tools/check_links.py` → 0 broken.
+4. `python3 tools/check_links.py` → 0 broken; `python3
+   tools/check_doc_hygiene.py` → clean (tables keep their header cell
+   count on every row).
 
 ## CI
 

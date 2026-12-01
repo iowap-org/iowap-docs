@@ -4,6 +4,10 @@ Setup guides, concepts, API reference, and node documentation for the
 [IOWAP](https://github.com/iowap-org/iowap) ecosystem — everything needed
 to run a relay, connect a node, or build capabilities.
 
+> **Project status:** IOWAP is a single-operator project (bus factor 1).
+> The code and the docs are public and MIT; the decision history lives in
+> the maintainer's private project boards, not in this repo.
+
 ## Find your path
 
 | I want to… | Start here |
@@ -59,6 +63,7 @@ storage/                      # NAS storage node
 ├── storage.md  qnap.md
 reference/                    # Look-up material
 ├── api.md                    #   Endpoint reference (openapi.json = machine source)
+├── forward-routing.md        #   Forward-routing look-up (typed slots, pin, binding, error codes)
 ├── database-backends.md      #   DB layer internals, adding a backend
 └── design-board.md           #   Historical design records
 ```
