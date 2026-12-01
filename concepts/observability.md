@@ -12,8 +12,10 @@ Grafana required):
   counters (`relay_auth_failures_total{endpoint="…"}`) and DB-derived
   gauges (`relay_nodes_total`, `relay_nodes_online`,
   `relay_queue_depth`, `relay_tasks{status="…"}`,
-  `relay_stages{status="…"}`). A Prometheus server can scrape it without
-  code changes.
+  `relay_stages{status="…"}`).  A Prometheus server can scrape it without
+  code changes. Metric names carry the historical `relay_` prefix — a
+  deliberate rebranding carve-out (renaming would break existing dashboards
+  and scrapers); the prefix is a legacy namespace, not a brand claim.
 - **`/ready`** (root, no auth) — readiness probe: database round-trip,
   maintenance-loop age, and last-sweep outcome
   (`{"status": "ready"|"degraded", "database", "scheduler",
