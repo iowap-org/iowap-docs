@@ -41,8 +41,17 @@ client-side if you need it exclusively).
    60–300 s without restart).
 2. The node **executes** and completes the stage with a result (or an
    error dict). Handler-I/O rules: [handler contract](../node/handlers/contract.md).
-3. On timeout, handler failure, or a dead node the stage is failed (up to
-   `max_retries`, default 2 → 3 attempts) or released back to `pending`.
+3. Report outcomes: a clean result **completes** the stage; a handler
+   error goes to the
+   [fail endpoint](../reference/api.md) and its retry class depends on how
+   it died — **out-of-band** (crash, kill, timeout: non-zero exit) burns
+   the retry budget (up to `max_retries`, default 2 → 3 attempts; budget
+   exhausted → `failed`). **In-band** failures (the handler ran to
+   completion and reported `status: "error"` with exit 0) **fail the
+   stage terminally** — no automatic re-run, because the handler may
+   already have caused effects (actuator, file writes). A dead node fails
+   or releases the stage after the claim lease expires, budgeted like the
+   out-of-band class.
 
 ### Long-run leases and orphaned stages
 

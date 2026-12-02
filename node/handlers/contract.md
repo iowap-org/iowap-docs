@@ -67,17 +67,26 @@ Extra top-level keys (e.g. `debug`) are tolerated and passed through.
 
 ### Two failure paths
 
-Both fail the stage and burn the capability's retry budget:
+Both classes fail the stage — the retry class differs by design (the
+retry budget exists for interruptions, not for deliberate errors):
 
-- **In-band (`status: "error"`)** — the handler ran to completion and can
-  describe the failure in a string (upstream rejected, invalid input,
-  internal timeout). This is the normal error path.
-- **Out-of-band (non-zero exit)** — infrastructural death: crash, kill,
-  no JSON possible. The daemon records `handler exited with code N` and
-  captures stderr for debugging.
+- **In-band (`status: "error"`, exit 0)** — the handler ran to completion
+  and can describe the failure in a string (upstream rejected, invalid
+  input, internal timeout). Reported `retryable: false` → the stage
+  **fails terminally, no automatic re-run**: the handler may already have
+  caused effects, and re-running it risks double-firing an actuator or a
+  file write. The error result stays persisted on the failed stage.
+- **Out-of-band (non-zero exit, timeout kill, output-cap kill)** —
+  infrastructural death: crash, kill, no JSON possible. The daemon records
+  `handler exited with code N`, captures stderr, and reports
+  `retryable: true` — the stage is **released back to `pending`** for any
+  capable provider, the capability's retry budget applies (up to
+  `max_retries`, default 2 → 3 attempts), and over budget the stage fails
+  and takes the task with it (see [tasks](../../concepts/tasks.md)). A
+  released attempt is recorded as a task note.
 
 Legacy convention (exit `0` with a bare `{"error": …}` dict) — do not use
-it in new handlers; see the tolerance table.
+it in new handlers; see the tolerance table (in-band class).
 
 ## Normalization and rollout tolerance
 
@@ -90,7 +99,7 @@ impossible):
 |---|---|
 | Conforming envelope (`status` present and valid) | Passes through **verbatim** |
 | Bare result dict without an `error` key | Wrapped into `{"status": "completed", "result": …, "error": null}` |
-| Bare dict **with** an `error` key (legacy) | Passes through unchanged → stage fails, retry budget applies |
+| Bare dict **with** an `error` key (legacy) | Passes through unchanged → in-band error → the stage fails terminally (no re-run) |
 | Bare dict with a `result` key but **no** `status` | Wrapped (only `status` opts into envelope semantics) |
 | Non-object JSON (list/string/number/bool/null) | Error: `handler stdout must be a JSON object (envelope or bare result), got <type>` |
 | Envelope with an invalid `status` value | Error: `handler envelope has invalid status <value> (expected 'completed' or 'error')` |
@@ -101,8 +110,9 @@ impossible):
 | Non-zero exit / timeout | Error: `handler exited with code N` / `handler timeout after Ns` |
 
 All normalize errors produce the standard error result shape
-`{"error": "<message>"}` — failure/retry accounting is identical no matter
-which path failed.
+`{"error": "<message>"}` — and since they happen on exit 0, they count as
+the in-band class: the stage fails terminally, no re-run, no retry
+budget.
 
 ## `result_path_hints`
 

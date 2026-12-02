@@ -96,11 +96,21 @@ The daemon validates profiles before publishing: duplicate names, missing
 `handler` on claimable capabilities, and non-positive `max_parallel`/
 `timeout` are rejected, the active profile is never touched on error. The
 heartbeat forwards name, version, type, description, input_schema,
+`schema_hash` (node ≥ 2.3.76: the SHA-256 over the canonical schema JSON),
 upload_modes, result_path_hints, and the computed `available`
 (max_parallel vs. in-flight stages); the server stores them in the
 `node_capabilities` index and resolves them as `capability_details` on
 claim — a claiming handler sees the expected payload shape without an
 extra discovery round-trip.
+
+**Submit-time schema warn.** The relay marks, never gates: at submit time
+it checks the stage payload against the schema stored from the
+capability's last heartbeat and attaches a warn field — `schema_violation`
+(field codes only, no payload echo) when the payload violates the schema,
+or `unvalidated` with reason `no_schema_basis` when there is nothing to
+check against. A basis exists only when the heartbeat carries both
+`input_schema` and `schema_hash`; warns never fail a submit and never
+mutate the payload — the relay matches and routes only.
 
 ### Claim admission: cost and budget
 

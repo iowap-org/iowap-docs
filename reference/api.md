@@ -58,12 +58,13 @@ Heartbeat body reference: [worked examples](#worked-examples-curl) below.
 | POST | `/relay/v2/scheduler/task-simple` | `rt_…` | Submit a single-stage task |
 | POST | `/relay/v2/scheduler/claim` | `rt_…` | Claim one pending stage — response includes `capability_details` when metadata was advertised |
 | POST | `/relay/v2/scheduler/stages/{stage_id}/complete` | `rt_…` | Complete a claimed stage with a result dict |
+| POST | `/relay/v2/scheduler/stages/{stage_id}/fail` | `rt_…` | Report a handler failure — `retryable` releases the stage to pending within the retry budget; terminal (in-band) fails the stage and the task |
 | POST | `/relay/v2/scheduler/tasks/{task_id}/notes` | `rt_…` | Append a note (1–2000 chars) — the long-run lease keeps alive via notes |
 | POST | `/relay/v2/scheduler/artifacts/{task_id}` | `rt_…` | Associate artifacts with a task |
 | GET | `/relay/v2/scheduler/artifacts/{task_id}` | `rt_…` | List task artifacts |
 | DELETE | `/relay/v2/scheduler/artifacts/{artifact_id}` | `rt_…` | Remove an artifact association |
 
-Status gates: reporting routes (completion, notes, artifacts, storage)
+Status gates: reporting routes (completion, failure, notes, artifacts, storage)
 accept any live node — `approved`/`online`/`idle`/`busy`/`maintenance`
 — so a busy node finishes running work and keeps its lease alive. `claim`
 accepts busy nodes too and answers `{"claimed": false}` (HTTP 200) when
