@@ -173,12 +173,12 @@ The bus publishes: `task_created`, `task_completed`, `task_failed`,
 `{node_id, slot, reason}` — a `forward` submit was refused, see
 [Forward routing](#forward-routing-relayv2forward-mappings)).
 
-Server-side filtering via `types` is **whitelisted** and narrower:
-`node_online`, `node_offline`, `task_created`, `stage_claimed`,
-`stage_completed`, `presence_changed`, `artifact_created`,
-`forward_refused` — any other
-value answers `400 Unknown event types`. The filtered stream is meant for
-daemon-style consumers; everything else arrives unfiltered.
+Server-side filtering via `types` is whitelisted against the published set:
+`task_created`, `task_completed`, `task_failed`, `stage_claimed`,
+`stage_completed`, `stage_failed`, `status_changed`, `node_online`,
+`node_offline`, `presence_changed`, `artifact_created`, `artifact_deleted`,
+`forward_refused` — any other value answers `400 Unknown event types`.
+(`subscriber_lagging` stays internal: bus diagnostics, not client-filterable.)
 
 ## Storage — `/relay/v2/storage`
 
