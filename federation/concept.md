@@ -1,13 +1,16 @@
 # Federation
 
-> **Status:** V1 forward path implemented; result return leg open.
+> **Status:** V1 forward path implemented; sync result return implemented; async return leg open.
 > *(Canonical status string — use it verbatim in every repo's README and
 > status block; the detailed table lives in the iowap-federation repo.)*
 > The federation node's V1 forward path (Inbox/Outbox, transport
 > abstraction, task export) ships in
 > [iowap-org/iowap-federation](https://github.com/iowap-org/iowap-federation)
 > (implementation notes + status table: its `docs/federation.md`).
-> The result return leg is open design work. Framework-internal APIs for
+> The durable sync result return (a reply envelope completes the claimed
+> stage; the correlation survives a node restart) is implemented. The
+> asynchronous return leg — results traveling as their own message — is
+> open design work (roadmap step 5). Framework-internal APIs for
 > developing against the node framework: its `docs/framework-ref.md`.
 
 ## What it is
@@ -31,11 +34,16 @@ The node has two strictly separated sides:
   end-to-end encryption — intermediate relays stay clueless, in
   keeping with the system's pass-through principle.
 
-Capability names imported from remote relays are namespaced
-(e.g. `federation:<relay-name>:<capability>` style) so local routing
-never collides with local capabilities. The return path (results flowing
-back across federation) is the open design question — a pre-study exists
-in the board's review findings.
+Capability names imported from remote relays are namespaced —
+`federation:<cluster-id>:<capability>` — so local routing never collides
+with local capabilities. The reading rule: without the prefix the name is
+local, with the prefix it belongs to exactly one remote cluster. Routes
+(`<transport>~<recipient>`) remain display metadata and never enter the
+capability name. The sync result path is implemented — a reply envelope
+completes the claimed stage and the correlation is durable across
+restarts. The asynchronous return leg (results flowing back as their own
+message) is the open design question — roadmap step 5; a pre-study
+exists in the board's review findings.
 
 Security-wise the two sides never share credentials: the federation node
 holds one token per relay it belongs to, and fed-side links authenticate
@@ -154,7 +162,8 @@ enforcement is node-owned.
 it can only *declare* a limit — the federation node enforces it. Limits
 therefore belong to the granting relationship, not to the capability in
 isolation: "one task per hour" is a statement about a capability *towards a
-particular peer*, and the peer is part of the grant.
+particular remote side* — the consuming cluster is part of the grant;
+the transport and the route are not.
 
 **A limit is a budget, not a slot.** With asynchronous transports a task
 can run for minutes; a "max one at a time" rule would let a single long
@@ -192,6 +201,20 @@ authenticates with a bearer token from a configured list. There is no
 handshake, and the only message types are *task* and *result* — no message
 type exists that says "hello, here is who I am and what I have".
 
+**The pairing gate.** A hello names a transport and a partner — every
+hello is its own approval decision, per transport times partner, not per
+registered transport. The hello carries the cluster id and the sender's
+key fingerprint; the federation node reports the pairing request to its
+relay, and the relay operator approves it in the dashboard the same way
+node self-registration is approved. The relay flips an administrative
+state and returns the decision in the heartbeat response; it never
+holds or exchanges keys. Only after approval does the federation node
+pin the keys and complete the handshake. A second channel arriving with
+the same cluster id and the same fingerprint is an attach request —
+another approval, but it binds to the existing cluster identity and
+opens no second budget. The same cluster id with a different fingerprint
+is a spoof alarm, never an attach.
+
 **What step 1 adds:**
 
 - **A handshake between FedNode A and FedNode B** — a key exchange. The
@@ -223,8 +246,10 @@ type exists that says "hello, here is who I am and what I have".
   who is paired with whom, and what is released.
 
 **Test before moving on:** two federation nodes, configured against each
-other, complete a handshake, exchange capabilities encrypted, and a
-capability granted on one side shows up on the other — with no manual key
+other, complete a handshake through the pairing gate — every hello
+approved in the relay dashboard, no manual key copy anywhere in the
+setup — exchange capabilities encrypted, and a capability granted on
+one side shows up on the other.
 copy anywhere in the setup.
 
 ### 2. One real transport, and encryption in the envelope
@@ -265,6 +290,16 @@ Capability names imported from a remote side must not collide with local
 ones. This is specified above but not implemented, and it blocks the next
 step: until `image.mflux` from a remote and a local `image.mflux` are
 different names, a node cannot offer both.
+
+The form is fixed: `federation:<cluster-id>:<capability>`. The name never
+carries a transport or an address — routes stay `<transport>~<recipient>`
+and remain display metadata, because the grant key is the pair of cluster
+and capability: switching transports must not open a second budget, a
+capability reachable over several routes is one capability, and pinning
+binds to a stable name that survives a host move. Imported names are
+taken over verbatim and case-sensitively — a remote `image.flux3-HQ` is a
+different implementation from a local `image.generate.flux3-hq`, not a
+variant to normalize.
 
 The interface fingerprint that makes drift detectable travels alongside
 the capability and is already carried in the envelope — what is missing is
