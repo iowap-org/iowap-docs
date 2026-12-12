@@ -3,9 +3,9 @@
 
 Scans git-tracked *.md (excluding legacy/). Three checks, line-based:
 
-1. tids     — no task ids (`T-123`) in prose. Identifiers inside inline
-              code spans or fenced blocks are fine (file names and verbatim
-              output are not prose).
+1. tids     — no task ids in prose (bare `T-123`, suffixed `T-061F`).
+              Identifiers inside inline code spans or fenced blocks are
+              fine (file names and verbatim output are not prose).
 2. tables   — every markdown table row has the same number of *unescaped*
               pipes as its header. A pipe inside `code` spans or an escaped
               `\\|` never splits a cell; a raw pipe does (and renders broken).
@@ -32,7 +32,10 @@ EXEMPT = {
     "captures/": {"tids", "language"},
 }
 
-TID = re.compile(r"\bT-\d{3}\b")
+# Bare zero-padded 3-digit id, optional single uppercase suffix (T-061F).
+# Deliberately narrow: mixed-case or multi-letter suffixes and 2- or
+# 4-digit ids would need widening only if such forms ever reach prose.
+TID = re.compile(r"\bT-\d{3}[A-Z]?\b")
 
 # German-only words (never legit in English prose) flag a line alone; common
 # function words need company (>=2 distinct, or 1 + an umlaut word).

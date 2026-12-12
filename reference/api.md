@@ -292,7 +292,13 @@ mechanically (flat slugs: path relative to `docs/`, `/` joined with `-`).
 No code change needed to add a page; legacy short names keep resolving.
 `/relay/v2/docs/llms.txt` delivers the repository's `docs/llms.txt`
 agent bootstrap index raw (text/plain, not rendered). There is no root
-`/llms.txt` alias — the docs mount is prefix-bound.
+`/llms.txt` alias — the docs mount is prefix-bound. Alongside the docs
+tree the router serves three project-root extras: `readme`, `changelog`
+and `agent-readme` (the repository's root `README.md`, `CHANGELOG.md`
+and `AGENT_README.md`). Extras sit outside the mechanical docs-tree
+discovery; each always appears in the index, and `available` is `false`
+when the source file does not exist on the relay host (fetching it then
+answers `404`).
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|

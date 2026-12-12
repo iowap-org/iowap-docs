@@ -41,6 +41,23 @@ class TaskIdTest(unittest.TestCase):
         f = check_text("| cap | Packs files (T-135). |\n", "captures/capabilities-20261016.md")
         self.assertEqual(f, [])
 
+    def test_suffixed_prose_task_id_flags(self):
+        # the old bare form missed suffixed ids (T-061E/T-061F blindspot)
+        for form in ("T-061E", "T-061F", "T-278A"):
+            f = check_text(f"## Bundle delivery guarantee ({form})\n", "x/y.md")
+            self.assertEqual([c for c, _, _ in f], ["tids"], form)
+
+    def test_suffixed_code_span_identifier_allowed(self):
+        # file names / verbatim identifiers render as code — not prose
+        self.assertEqual(
+            check_text("tracked as `T-061F` in the internal board\n", "x/y.md"), [])
+
+    def test_deliberately_narrow_no_flag(self):
+        # single uppercase suffix only: lowercase (T-005g) or multi-letter
+        # (T-123AB) suffixes and 2-digit ids stay unflagged by design
+        self.assertEqual(
+            check_text("see T-005g, note T-123AB, ask T-12\n", "x/y.md"), [])
+
 
 class TableShapeTest(unittest.TestCase):
     def test_short_row_flags(self):

@@ -82,7 +82,7 @@ Loop protection: a message whose `reply_to` is set is a **reply**, not a
 request — the receiving wrapper never echoes it back. That single guard is
 enough; a reply never spawns another reply.
 
-## Message types + routing (T-061E)
+## Message types + routing (type vocabulary)
 
 The `a2a.inbox` capability input schema (v1.3.0 on both ends) carries
 `{text (required), from, reply_to, type}`. The optional `type` marker splits
@@ -103,7 +103,7 @@ traffic by what it needs from the receiver:
 is one task addressed back with `reply_to` set to the first id of the
 coalesced series; it stands for the whole series.
 
-### Identity (T-061F)
+### Identity (caller node id)
 
 The sender identity is the **relay-assigned caller node id** (`RELAY_NODE_ID`
 at the receiving handler), never a payload field. `from` is informational:
@@ -113,13 +113,13 @@ cannot forge its sender. Callback addressing is node-id based and
 fail-closed: the target must full-match an iowap node id (no alias map, no
 partial matches) — no match, no callback task.
 
-### Reply correlation (T-061F)
+### Reply correlation (reply_to)
 
 The wrapper's task callback consumes the pending `reply_to` correlation only
 on a **confirmed** submit (returncode 0). A failed submit keeps it, so the
 next reply re-carries the peer's message id (retry-on-next-reply).
 
-### Bundle delivery guarantee (T-061F)
+### Bundle delivery guarantee (at-least-once)
 
 Digest bundles are persisted into `a2a_pending_bundles.json` before dispatch
 and cleared only after the gateway accepted the hand-off. The flush timer's
