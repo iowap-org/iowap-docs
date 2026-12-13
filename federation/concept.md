@@ -1,17 +1,22 @@
 # Federation
 
-> **Status:** V1 forward path implemented; sync result return implemented; async return leg open.
+> **Status:** V1 implemented — forward path, pairing-gated handshake, envelope v2 (secretstream hybrid), sync and async result returns, grants and bilateral fair-use.
 > *(Canonical status string — use it verbatim in every repo's README and
 > status block; the detailed table lives in the iowap-federation repo.)*
-> The federation node's V1 forward path (Inbox/Outbox, transport
-> abstraction, task export) ships in
+> The federation node ships in
 > [iowap-org/iowap-federation](https://github.com/iowap-org/iowap-federation)
 > (implementation notes + status table: its `docs/federation.md`).
-> The durable sync result return (a reply envelope completes the claimed
-> stage; the correlation survives a node restart) is implemented. The
-> asynchronous return leg — results traveling as their own message — is
-> open design work (roadmap step 5). Framework-internal APIs for
-> developing against the node framework: its `docs/framework-ref.md`.
+> Implemented across the 2026-12-12/13 roadmap run: the address model and
+> manifest gate (T-118), the pairing-gated handshake (T-113 — approve per
+> hello, keys pinned only after approval), the capability-exchange
+> heartbeat (T-114, deduped per interval), envelope v2 (T-111 — PyNaCl
+> secretstream hybrid sealed at the outbox write point, v1 dual-read,
+> plaintext fallback closed), namespacing and schema-hash pinning (T-117),
+> grants and bilateral fair-use (T-116/T-119/T-120/T-121 — budget per
+> cluster and capability, queue with deadline, enforcement on by default),
+> and both return legs (sync reply, async results with persist-and-poll).
+> Pending: rollout decision (envelope_v2_only cut-over) and key management (rotation/compromise handling). Framework-internal APIs for developing against the
+> node framework: its `docs/framework-ref.md`.
 
 ## What it is
 
