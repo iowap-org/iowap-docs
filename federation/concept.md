@@ -7,14 +7,14 @@
 > [iowap-org/iowap-federation](https://github.com/iowap-org/iowap-federation)
 > (implementation notes + status table: its `docs/federation.md`).
 > Implemented across the 2026-12-12/13 roadmap run: the address model and
-> manifest gate (T-118), the pairing-gated handshake (T-113 — approve per
-> hello, keys pinned only after approval), the capability-exchange
-> heartbeat (T-114, deduped per interval), envelope v2 (T-111 — PyNaCl
-> secretstream hybrid sealed at the outbox write point, v1 dual-read,
-> plaintext fallback closed), namespacing and schema-hash pinning (T-117),
-> grants and bilateral fair-use (T-116/T-119/T-120/T-121 — budget per
-> cluster and capability, queue with deadline, enforcement on by default),
-> and both return legs (sync reply, async results with persist-and-poll).
+> manifest gate, the pairing-gated handshake (approve per hello, keys
+> pinned only after approval), the capability-exchange heartbeat (deduped
+> per interval), envelope v2 (PyNaCl secretstream hybrid sealed at the
+> outbox write point, v1 dual-read, plaintext fallback closed),
+> namespacing and schema-hash pinning, grants and bilateral fair-use
+> (budget per cluster and capability, queue with deadline, enforcement on
+> by default), and both return legs (sync reply, async results with
+> persist-and-poll).
 > Pending: rollout decision (envelope_v2_only cut-over) and key management (rotation/compromise handling). Framework-internal APIs for developing against the
 > node framework: its `docs/framework-ref.md`.
 
@@ -44,15 +44,16 @@ Capability names imported from remote relays are namespaced —
 with local capabilities. The reading rule: without the prefix the name is
 local, with the prefix it belongs to exactly one remote cluster. Routes
 (`<transport>~<recipient>`) remain display metadata and never enter the
-capability name. The sync result path is implemented — a reply envelope
-completes the claimed stage and the correlation is durable across
-restarts. The asynchronous return leg (results flowing back as their own
-message) is the open design question — roadmap step 5; a pre-study
-exists in the board's review findings.
+capability name. Both result return legs are implemented: a reply
+envelope completes the claimed stage even when the sending node has
+restarted (durable correlation), and results flow back as their own
+message — a result that arrives with no open stage is persisted and
+stays pollable instead of being dropped.
 
 Security-wise the two sides never share credentials: the federation node
 holds one token per relay it belongs to, and fed-side links authenticate
-with long-lived node keys (planned), not runtime tokens.
+with long-lived node keys pinned during the pairing handshake, not
+runtime tokens.
 
 ## The node tail and the worker part
 
@@ -181,6 +182,11 @@ The path has one rule: **every step ends in a test, and a step is not done
 until that test passes.** Each step below names what has to be true
 before moving on — the test, not the intent, is the milestone.
 
+**Status: steps 1–5 are implemented** (2026-12-12/13 roadmap run — see
+the status block above). What remains is the `envelope_v2_only` cut-over
+and key management — owner decisions from the status block, not roadmap
+steps. The sections below keep the tense in which each step was planned.
+
 The ordering is driven by one constraint: *a federation node that cannot
 express **who may use what** is not usable in production.* But before
 trust can be expressed, two nodes have to be able to talk to each other at
@@ -199,12 +205,12 @@ peer becomes a plain wrapper over a directory.
 That change is a precondition, not a detail: everything below addresses
 recipients, and the handshake needs a key that belongs to a recipient.
 
-**Then the handshake.** Two federation nodes currently do not introduce
-themselves. The operator generates a keypair on one side, copies the public
-key into the other's configuration by hand, and the listener still
-authenticates with a bearer token from a configured list. There is no
-handshake, and the only message types are *task* and *result* — no message
-type exists that says "hello, here is who I am and what I have".
+**Then the handshake.** Two federation nodes did not introduce
+themselves when the roadmap was written: the operator generated a
+keypair on one side, copied the public key into the other's
+configuration by hand, and the listener authenticated with a bearer
+token from a configured list. There was no handshake, and the only
+message types were *task* and *result*.
 
 **The pairing gate.** A hello names a transport and a partner — every
 hello is its own approval decision, per transport times partner, not per
@@ -255,7 +261,6 @@ other, complete a handshake through the pairing gate — every hello
 approved in the relay dashboard, no manual key copy anywhere in the
 setup — exchange capabilities encrypted, and a capability granted on
 one side shows up on the other.
-copy anywhere in the setup.
 
 ### 2. One real transport, and encryption in the envelope
 
@@ -273,8 +278,8 @@ That forces the encryption to move. The message is encrypted when it
 is readable in transit — the encryption has to belong to the envelope, and
 the node has to write the outbox already encrypted.
 
-The scheme has to change with it. The current one is a symmetric
-key-agreement scheme: both sides must already know each other's keys,
+The scheme has to change with it. The legacy one was a symmetric
+key-agreement scheme: both sides had to already know each other's keys,
 which is exactly what an asynchronous channel cannot assume. A
 recipient-keyed format is the natural fit for a channel where the sender
 knows the recipient's public key and nothing else — and the handshake from
@@ -292,9 +297,9 @@ the recipient's key.
 ### 3. Namespacing, and pinning with it
 
 Capability names imported from a remote side must not collide with local
-ones. This is specified above but not implemented, and it blocks the next
-step: until `image.mflux` from a remote and a local `image.mflux` are
-different names, a node cannot offer both.
+ones. Implemented as one piece with pinning: a remote `image.mflux` and
+a local `image.mflux` are different names, so a node can offer both
+without one shadowing the other.
 
 The form is fixed: `federation:<cluster-id>:<capability>`. The name never
 carries a transport or an address — routes stay `<transport>~<recipient>`
@@ -307,10 +312,11 @@ different implementation from a local `image.generate.flux3-hq`, not a
 variant to normalize.
 
 The interface fingerprint that makes drift detectable travels alongside
-the capability and is already carried in the envelope — what is missing is
-the *check* that compares it against the expected shape. So namespacing
-and pinning are one piece of work: a capability has to be addressable
-uniquely before its shape can be guarded.
+the capability in the envelope, and the imported value is pinned against
+it at import — drift invalidates only that instance until the pinned
+shape returns, and a task envelope whose fingerprint disagrees with the
+pin is rejected at the listener. Namespacing and pinning shipped as one
+piece: the unique name is the same name the pin binds to.
 
 **Test before moving on:** importing a capability never shadows a local
 one, and a remote capability whose shape changed is rejected rather than
@@ -343,12 +349,13 @@ limit, and neither side can widen that limit on its own.
 ### 5. The asynchronous return leg
 
 The result path exists and the correlation is durable — a reply that
-arrives after the sending node restarted still completes its stage. What
-is still missing is the *asynchronous* form: today the reply is produced
-by the same synchronous round trip that forwarded the task. On a
-store-and-forward channel the result has to travel back as its own
-message, and the node has to pick it up whenever it arrives — not in
-reply to a request it is still waiting for.
+arrives after the sending node restarted still completes its stage.
+The asynchronous form is implemented as well: results travel back as
+their own message over the same sealed channel — a resolvable
+correlation completes the stage, and a result arriving with no open
+stage is persisted into `state.db` and stays pollable instead of being
+dropped, never only as a direct answer to the request the sender is
+still waiting for.
 
 **Test before moving on:** a forwarded task returns its result over the
 same asynchronous channel, whenever it arrives.
@@ -358,9 +365,9 @@ same asynchronous channel, whenever it arrives.
 Only after the trust model is explicit does the topology become
 interesting:
 
-- **Capability pinning** — the interface fingerprint travels in
-  the envelope already; what is missing is the comparison that detects a
-  remote capability changing shape instead of silently misusing it.
+- **Mesh-wide pin sharing** — each node pins the schema hash per
+  capability at import and rejects a drifted task locally; a shared view
+  of which peer still serves the old shape does not exist.
 - **Back-pressure** — queue depth and load-based routing, so a
   congested side does not absorb work it cannot serve.
 - **P2P discovery** — the mesh as a search space for

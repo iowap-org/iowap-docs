@@ -53,7 +53,7 @@ node/                         # Node operations + framework
 ├── universal-setup.md        #   Host setup: universal node container + bridge daemon
 ├── handlers/                 #   contract.md (envelope I/O), primitives.md (hp put/get)
 └── integrations/             #   home-assistant.md, hermes.md
-federation/                   # Cross-relay bridging — forward path ships, return leg open
+federation/                   # Cross-relay bridging — V1 implemented; pending: envelope_v2_only cut-over + key rotation
 └── concept.md
 clients/                      # Consumer-facing client toolkits
 └── mcp.md                    #   MCP stdio toolkit for AI agents (clients/mcp)

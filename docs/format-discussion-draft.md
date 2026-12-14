@@ -1,5 +1,10 @@
 # README-Format iowap-org — Diskussionsvorlage (6 Punkte, Empfehlungen v2)
 
+> **Historical — Stand 2026-10-18:** Entscheidungsvorlage, unverändert
+> als Record belassen (Prosa, Statuszeilen, Formatreferenzen = der
+> Stand des Datums). Nicht mehr aktuell: Das angewendete Format liegt in
+> [README.md](../README.md) ("Page-contract") und CONTRIBUTING.md.
+
 Stand 2026-10-18. Zweck: Entscheidung über die 6 offenen Punkte zum
 einheitlichen README-Format über alle 12 iowap-org-Repos. Basis:
 verifizierte Befundmatrix (t_08fa047f), Entscheidungsvorlage

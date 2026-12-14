@@ -59,7 +59,7 @@
 - [storage/storage](storage/storage.md): capabilities, bridge server, channels, backups/retention, tar transfer
 - [storage/qnap](storage/qnap.md): QNAP Container Station deployment
 
-## Federation (V1 forward path implemented; result return leg open)
+## Federation (V1 implemented; pending: envelope_v2_only cut-over + key rotation)
 - [federation/concept](federation/concept.md): cross-relay bridging (two-sided model, node tail vs worker part, transports as channels, grant model, namespacing, status)
 
 ## Reference (look-up)
@@ -68,4 +68,4 @@
 - [reference/cli](reference/cli.md): every iowap-cli command, subcommand, flag + help — generated from the live argparse tree
 - [reference/database-backends](reference/database-backends.md): SQLAlchemy Core layer, migrations, adding a backend
 - [reference/design-board](reference/design-board.md): historical design records
-- [docs/format-discussion-draft](docs/format-discussion-draft.md): README-format decision draft for the iowap-org repos — 6 open points, positions + recommendations
+- [docs/format-discussion-draft](docs/format-discussion-draft.md): README-format decision draft — historical record (2026-10-18 state), superseded by the page-contract in README.md
