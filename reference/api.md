@@ -273,6 +273,13 @@ their JSON API:
 | GET/POST | `/relay/v2/dashboard/api/scheduler-config` | session (system:config) | Claim settings (`claim_ttl_seconds` 60–300, `max_retries` 0–10) — live without restart |
 | GET | `/relay/v2/dashboard/metrics` | session | Metrics page (HTML) |
 | GET | `/relay/v2/dashboard/static/{filename}` | none | Static assets (not in openapi.json — include_in_schema=False) |
+| GET | `/relay/v2/dashboard/api/federation` | session | Federation tab visibility flag (`active` while a node advertises the synthetic `federation` capability) |
+| GET | `/relay/v2/dashboard/api/federation/cluster/{cluster_id}` | session | Cluster drill-down payload (capabilities namespaced `federation:<cluster_id>:<capability>`, declared releases incl. limits + hash) |
+| POST | `/relay/v2/dashboard/api/federation/cluster/{cluster_id}/pairing` | session | Approve/Deny a pending pairing — flips relay-owned `fed_pairings` only (keys stay FedNode-side, decision echoed via the heartbeat) |
+| POST | `/relay/v2/dashboard/api/federation/cluster/{cluster_id}/subscribe` | session | Subscribe this relay to a cluster capability (writes `fed_subscriptions` — row identity is cluster + capability, reachable via the paired FedNode) |
+| POST | `/relay/v2/dashboard/api/federation/cluster/{cluster_id}/unsubscribe` | session | Unsubscribe — remove a `fed_subscriptions` row (404 when the row is absent) |
+| GET | `/relay/v2/dashboard/api/federation/clusters` | session | Cluster grid + pending pairing Approve-Cards (fed from the FedNode heartbeat mirror — the relay answers, it never pushes) |
+| GET | `/relay/v2/dashboard/federation/cluster/{cluster_id}` | session | Cluster profile page (HTML — the cluster-card overlay iframe target, like `/node/{name}`; unknown clusters 404) |
 
 ## Admin — `/relay/v2/admin`
 
@@ -307,6 +314,12 @@ answers `404`).
 | GET | `/relay/v2/docs/llms.txt` | none | Deliver `llms.txt` raw (text/plain, not rendered) (not in openapi.json — include_in_schema=False) |
 
 That's what `iowap-cli docs` consumes.
+
+## Federation — `/relay/v2/federation`
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | `/relay/v2/federation/subscriptions` | `rt_…` | FedNode pull of its subscription rows (reverse channel — the server pushes nothing); optional `?node_id=` operator view |
 
 ## Worked examples (cURL)
 

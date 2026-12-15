@@ -29,6 +29,8 @@ jobs:
         run: python3 tools/check_doc_hygiene.py
       - name: Docs hygiene self-test
         run: python3 tools/test_doc_hygiene.py
+      - name: API gate self-test
+        run: python3 tools/test_check_api_routes.py
 
   api-drift:
     # weekly route-drift cadence only — the second daily cron is for
@@ -48,6 +50,67 @@ jobs:
         run: pip install -e ./iowap-server
       - name: api.md endpoint drift gate
         run: python3 tools/check_api_routes.py --server ./iowap-server
+
+  api-drift-sync:
+    # Remediation complement to the api-drift gate: on the weekly schedule's
+    # fix turn it inserts missing endpoint rows into api.md, verifies the
+    # gate in-process, and opens/refreshes sync/api-drift for review —
+    # machine is the drafter, the merge stays human. No-op without drift.
+    if: github.event_name != 'schedule' || github.event.schedule == '17 3 * * 1'
+    permissions:
+      contents: write
+      pull-requests: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: iowap-org/iowap-server
+          path: iowap-server
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install relay server (in-process, no runtime)
+        run: pip install -e ./iowap-server
+      - name: API gate self-test
+        run: python3 tools/test_check_api_routes.py
+      - name: Sync api.md endpoint rows to app.openapi()
+        run: python3 tools/check_api_routes.py --server ./iowap-server --fix
+      - name: Verify the synced file passes the gate
+        run: python3 tools/check_api_routes.py --server ./iowap-server
+      - name: Commit sync (no-op without drift)
+        id: sync
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- reference/api.md; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "docs match app.openapi() — nothing to sync"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B sync/api-drift
+          git add reference/api.md
+          git commit -m "api-drift: sync api.md endpoint rows to app.openapi()"
+          git push --force origin sync/api-drift
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Open or refresh sync PR
+        # sync PRs created with GITHUB_TOKEN do not re-trigger this workflow,
+        # so the in-process gate verify above must stay the self-test
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          BODY="Weekly api-drift remediation. Missing endpoint rows were generated from iowap-server \`app.openapi()\` and appended to their sections: Purpose = the route's OpenAPI summary, Auth = the section's row convention. The sync job verified the gate in-process after the write (GITHUB_TOKEN PRs do not re-run this workflow). Purposes are machine-drafted — review before merge; edits are welcome, rows themselves should stay code-derived."
+          N="$(gh pr list --head sync/api-drift --state open --json number --jq 'length')"
+          if [ "$N" != "1" ]; then
+            gh pr create --base main --head sync/api-drift \
+              --title "api-drift: sync api.md endpoint rows" \
+              --body "$BODY"
+          else
+            echo "sync PR already open — branch refreshed by the force push above"
+          fi
 
   submodule-drift:
     # Gate, not automation: fails loudly when the iowap-server docs gitlink
