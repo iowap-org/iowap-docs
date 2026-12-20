@@ -53,9 +53,13 @@ stdio spawn (command `iowap-mcp`).
 | `relay_status` | Relay health, queue depth, task counters (unauth probe — works while the local node daemon is down) |
 | `node_list` | Fleet overview: node IDs, names, status, capabilities, load |
 | `capabilities_list` | All capabilities with `input_schema` **and** the node IDs that own each one |
+| `task_list` | Filtered task queries (submitted_by / owner_node_id / status csv / created_since / created_until), compact rows, newest first |
 | `task_submit` | Submit a task (`payload` = the capability's schema; `owner_node_id` = a node ID, never a name; optional `name` labels the row); optional `wait_seconds` ≤ 90; auto-tracks the task on the desktop Tasks page (in-process, no extra bridge tool needed) |
 | `task_result` | Task state + result (first completed stage, envelope-unwrapped) |
 | `artifact_download` | Download a task artifact to an explicit local path (refuses to overwrite an existing file unless `overwrite: true`; file existence verified) |
+| `artifact_link` | Create a short-lived single-use download URL for an artifact (operator mode via `IOWAP_MCP_ARTIFACT_LINK_MODE`) |
+| `file_send` | Send a local file to a capability — the CLI picks the transfer mode (inline / artifact / bridge) from the relay's live limits; `force_mode` pins one explicitly; optional `wait_seconds` ≤ 90 |
+| `file_get` | Fetch a file through a capability onto this host (inline or bridge as the CLI decides); an existing target is refused unless `overwrite: true` |
 | `docs` | The live documentation you are reading (list pages / read markdown) |
 
 Typical loop: `capabilities_list` → pick capability + owning node ID →
