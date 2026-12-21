@@ -15,8 +15,36 @@ this page documents structure, defaults, and behaviour.
 
 | Flag | Meaning |
 |------|---------|
-| `--json` | Raw JSON output instead of formatted text — for scripting and automation. Supported by most data commands. |
-| `--log-level` | `DEBUG`/`INFO`/`WARNING`/`ERROR` (default: env `RELAY_LOG_LEVEL` or `INFO`) |
+| `--json` | Versioned machine-readable JSON output — accepted **before or after any subcommand** (`iowap-cli --json task list` == `iowap-cli task list --json`). See [Machine-readable output](#machine-readable-output---json). |
+| `--log-level` | `DEBUG`/`INFO`/`WARNING`/`ERROR` (default: env `RELAY_LOG_LEVEL` or `INFO`) — also accepted before or after any subcommand |
+
+## Machine-readable output (`--json`)
+
+`--json` is a stable, versioned contract (schema **v1**) — the surface the
+MCP toolkit and scripts build on. Every `--json` invocation prints
+**exactly one JSON document on stdout**; logs, warnings and progress go to
+stderr.
+
+```json
+{"v": 1, "ok": true, "data": <payload>}
+{"v": 1, "ok": false, "error": {"code": "not_found", "message": "Task …: not found"}}
+```
+
+- `v` is the schema version. Additive changes keep the version; breaking
+  shape changes bump it.
+- Errors use the same envelope on stdout (exit code still non-zero, same
+  codes as in text mode) with a stable `code`, a readable `message` and,
+  when the relay rejected the call, `http_status` (plus `hint` where a
+  known next step exists). Error codes: `invalid_argument` (local/usage
+  validation, exit 2 for argument errors), `not_found`, `auth_error`,
+  `relay_error`, `network_error`, `internal_error`.
+- `task result` / `task wait` flatten one handler response-envelope layer
+  out of each `stages[].result` (the inner value lands in `result`, the
+  `_handler` diagnostics move to `handler`) — no `result.result` nesting.
+- `capabilities list/validate/publish/diff/current`, `status`, `reload`,
+  `relay set/discover` and named `docs` pages carry JSON payloads too.
+- `hp put/get` is the exception: handler primitives always print exactly
+  one compact JSON line (the `__iowap_ref__` envelope) regardless of flags.
 
 ## Command tree
 
